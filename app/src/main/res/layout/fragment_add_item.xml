@@ -50,6 +50,58 @@
             android:paddingHorizontal="@dimen/screen_padding"
             android:paddingBottom="@dimen/spacing_32">
 
+            <!-- Batch Multi-Input Navigation Header (< [1] > Excel-like sheets) -->
+            <LinearLayout
+                android:id="@+id/llBatchNavHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_8"
+                android:layout_marginBottom="@dimen/spacing_12"
+                android:background="@drawable/bg_attention_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ImageView
+                    android:id="@+id/btnPrevForm"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="6dp"
+                    android:src="@drawable/outline_arrow_back_24"
+                    app:tint="@color/green_primary" />
+
+                <TextView
+                    android:id="@+id/tvFormIndicator"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Form [1 of 1]"
+                    style="@style/TextAppearance.App.TitleMedium"
+                    android:textColor="@color/profile_text_primary"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:id="@+id/btnNextForm"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="6dp"
+                    android:src="@drawable/outline_chevron_right_24"
+                    app:tint="@color/green_primary" />
+
+                <ImageView
+                    android:id="@+id/btnAddForm"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_add"
+                    app:tint="@color/green_primary" />
+            </LinearLayout>
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -102,10 +154,11 @@
                             app:endIconDrawable="@drawable/ic_barcode_scan"
                             app:endIconContentDescription="Scan barcode">
 
-                            <com.google.android.material.textfield.TextInputEditText
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
                                 android:id="@+id/itemNameEditText"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:completionThreshold="1"
                                 android:inputType="textCapWords" />
 
                         </com.google.android.material.textfield.TextInputLayout>

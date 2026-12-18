@@ -5,28 +5,179 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_primary"
-    tools:context=".AlertsFragment">
+    tools:context=".ui.fragments.AlertsFragment">
 
     <!-- Header Section -->
-    <LinearLayout
+    <RelativeLayout
         android:id="@+id/headerLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="16dp"
+        android:layout_height="64dp"
+        android:paddingHorizontal="16dp"
         app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="8dp"
+            android:src="@drawable/outline_arrow_back_24"
+            app:tint="@color/text_primary"
+            android:contentDescription="Back" />
 
         <TextView
             android:id="@+id/tvAlertsTitle"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Expiry Alerts"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:layout_centerVertical="true"
+            android:layout_marginStart="12dp"
+            android:layout_toEndOf="@id/btnBack"
+            android:text="Attention Center"
+            style="@style/TextAppearance.App.TitleLarge"
+            android:textSize="20sp" />
+    </RelativeLayout>
 
-    </LinearLayout>
+    <!-- Search Bar -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cvSearch"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        app:cardBackgroundColor="@color/bg_secondary"
+        app:cardCornerRadius="@dimen/radius_pill"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/divider_color"
+        app:layout_constraintTop_toBottomOf="@id/headerLayout">
+
+        <SearchView
+            android:id="@+id/searchView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:iconifiedByDefault="false"
+            android:queryBackground="@android:color/transparent"
+            android:queryHint="Search attention items..." />
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Executive Summary Header Card -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cvSummaryHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        app:cardCornerRadius="@dimen/radius_large"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/divider_color"
+        app:cardBackgroundColor="@color/bg_secondary"
+        app:layout_constraintTop_toBottomOf="@id/cvSearch">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <!-- Expired -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvExpiredCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/badge_red_text"
+                    style="@style/TextAppearance.App.TitleLarge"
+                    android:textSize="18sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Critical"
+                    style="@style/TextAppearance.App.BodySmall"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Soon / Warning -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvSoonCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/attention_badge_orange_text"
+                    style="@style/TextAppearance.App.TitleLarge"
+                    android:textSize="18sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Due Today"
+                    style="@style/TextAppearance.App.BodySmall"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Medicines -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvMedsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/purple_primary"
+                    style="@style/TextAppearance.App.TitleLarge"
+                    android:textSize="18sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Monitored"
+                    style="@style/TextAppearance.App.BodySmall"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Tasks -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvTasksCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/doc_primary"
+                    style="@style/TextAppearance.App.TitleLarge"
+                    android:textSize="18sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Active"
+                    style="@style/TextAppearance.App.BodySmall"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Filter Chips -->
     <HorizontalScrollView
@@ -35,7 +186,8 @@
         android:layout_height="wrap_content"
         android:scrollbars="none"
         android:paddingHorizontal="16dp"
-        app:layout_constraintTop_toBottomOf="@id/headerLayout">
+        android:layout_marginTop="12dp"
+        app:layout_constraintTop_toBottomOf="@id/cvSummaryHeader">
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chipGroupFilters"
@@ -54,11 +206,32 @@
                 android:checked="true" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chipToday"
+                android:id="@+id/chipRed"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Today" />
+                android:text="🔴 Critical" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipYellow"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🟡 Warning" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipGreen"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🟢 Safe" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPinned"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pinned" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipExpired"
@@ -68,22 +241,31 @@
                 android:text="Expired" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chipThisWeek"
+                android:id="@+id/chipMeds"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="This Week" />
+                android:text="Medicines" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipTasks"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tasks" />
 
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
-    <!-- Alerts List -->
+    <!-- Alerts Grid / List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvAlerts"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="12dp"
         android:clipToPadding="false"
+        android:paddingBottom="96dp"
+        android:layout_marginTop="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@id/filterScrollView" />
 
@@ -91,42 +273,39 @@
     <LinearLayout
         android:id="@+id/emptyStateLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="32dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
         app:layout_constraintTop_toBottomOf="@id/filterScrollView"
+        app:layout_constraintVertical_bias="0.0"
+        tools:layout_editor_absoluteX="0dp"
         tools:visibility="visible">
 
         <ImageView
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:src="@drawable/alert_empty_state_img"
+            android:layout_width="160dp"
+            android:layout_height="160dp"
+            android:alpha="0.7"
             android:scaleType="fitCenter"
-            android:alpha="0.7"/>
+            android:src="@drawable/alert_empty_state_img"
+            tools:ignore="ContentDescription" />
 
         <TextView
+            style="@style/TextAppearance.App.TitleLarge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="No Alerts Right Now"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:alpha="0.7"/>
+            android:layout_marginTop="20dp"
+            android:text="All Clear!" />
 
         <TextView
+            style="@style/TextAppearance.App.BodyMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Great job! There are no items expiring soon or urgent reminders for this filter."
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+            android:text="No attention items found for this filter." />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -43,6 +43,9 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.Navigation;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import java.util.ArrayList;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import androidx.core.content.ContextCompat;
@@ -202,7 +205,7 @@ public class HomeFragment extends Fragment {
                 NavHostFragment navHostFragment = (NavHostFragment) requireActivity().getSupportFragmentManager()
                         .findFragmentById(R.id.fragmentContainerView2);
                 if (navHostFragment != null) {
-                    navHostFragment.getNavController().navigate(R.id.nav_streak);
+                    navHostFragment.getNavController().navigate(R.id.alertsFragment);
                 }
             });
         }
@@ -245,10 +248,10 @@ public class HomeFragment extends Fragment {
                 if (llAttentionSection != null) llAttentionSection.setVisibility(View.VISIBLE);
                 if (rvAttention != null) rvAttention.setVisibility(View.VISIBLE);
                 attentionAdapter.submitList(new ArrayList<>(state.attentionItems));
-                
+
                 View emptyView = view.findViewById(R.id.cv_attention_empty);
                 if (emptyView != null) emptyView.setVisibility(View.GONE);
-                
+
                 if (tvAttentionCount != null) tvAttentionCount.setText(state.attentionItems.size() + " things need attention");
             } else {
                 View emptyView = view.findViewById(R.id.cv_attention_empty);
@@ -278,222 +281,11 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        setupUniversalInput(view);
-
         viewModel.getActionMessage().observe(getViewLifecycleOwner(), message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
             }
         });
-    }
-
-    private void setupUniversalInput(View view) {
-        View btnToggle = view.findViewById(R.id.btn_toggle_shortcode);
-        View llContainer = view.findViewById(R.id.ll_home_shortcode_container);
-        TextInputEditText etShortCode = view.findViewById(R.id.et_home_short_code);
-        ImageButton btnSubmit = view.findViewById(R.id.btn_quick_add_submit);
-        ChipGroup cgFeedback = view.findViewById(R.id.cg_home_parsing_feedback);
-        ChipGroup cgSuggestions = view.findViewById(R.id.cg_home_input_suggestions);
-        View cvResult = view.findViewById(R.id.cv_universal_result);
-        ImageView ivResultIcon = view.findViewById(R.id.iv_result_icon);
-        TextView tvResultTitle = view.findViewById(R.id.tv_result_title);
-        TextView tvResultDetails = view.findViewById(R.id.tv_result_details);
-        ImageButton btnCloseResult = view.findViewById(R.id.btn_close_result);
-
-        if (btnToggle != null && llContainer != null) {
-            btnToggle.setOnClickListener(v -> {
-                boolean isVisible = llContainer.getVisibility() == View.VISIBLE;
-                AutoTransition transition = new AutoTransition();
-                transition.setDuration(200);
-                TransitionManager.beginDelayedTransition((ViewGroup) view.getRootView(), transition);
-                if (isVisible) {
-                    llContainer.setVisibility(View.GONE);
-                    btnToggle.animate().rotation(0f).setDuration(200).start();
-                } else {
-                    llContainer.setVisibility(View.VISIBLE);
-                    btnToggle.animate().rotation(45f).setDuration(200).start();
-                }
-            });
-        }
-
-        if (etShortCode == null || btnSubmit == null || cgFeedback == null || cgSuggestions == null) return;
-
-        // Setup Suggestion Chips
-        setupSuggestionChips(cgSuggestions, etShortCode);
-
-        etShortCode.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                String input = s.toString();
-                if (input.contains("_")) {
-                    String prefix = input.split("_")[0];
-                    if (UniversalInputParser.isSection(prefix)) {
-                        etShortCode.setHint(UniversalInputParser.getHint(prefix));
-                        updateParsingFeedback(cgFeedback, input);
-                        updateAssistChips(cgSuggestions, etShortCode, prefix);
-                        if (cvResult != null) cvResult.setVisibility(View.GONE); 
-                    } else {
-                        resetInputUI(etShortCode, cgFeedback, cgSuggestions);
-                    }
-                } else {
-                    resetInputUI(etShortCode, cgFeedback, cgSuggestions);
-                }
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
-
-        btnSubmit.setOnClickListener(v -> {
-            String input = etShortCode.getText().toString();
-            UniversalInputParser.ParsedResult result = UniversalInputParser.parse(input);
-            
-            if (result != null && result.isValid) {
-                // Call ViewModel for real persistence
-                viewModel.processUniversalInput(input);
-                
-                // Visual feedback
-                showPolishedResult(result, cvResult, ivResultIcon, tvResultTitle, tvResultDetails);
-                etShortCode.setText("");
-                cgFeedback.setVisibility(View.GONE);
-            } else {
-                Toast.makeText(getContext(), "Invalid format. Use name_value_...", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        if (btnCloseResult != null) {
-            btnCloseResult.setOnClickListener(v -> cvResult.setVisibility(View.GONE));
-        }
-    }
-
-    private void setupSuggestionChips(ChipGroup cgSuggestions, TextInputEditText etShortCode) {
-        cgSuggestions.removeAllViews();
-        for (String section : UniversalInputParser.getSections()) {
-            UniversalInputParser.SectionMetadata meta = UniversalInputParser.getMetadata(section);
-            if (meta == null) continue;
-
-            Chip chip = new Chip(getContext());
-            chip.setText("+ " + meta.title.split(" ")[0]); // e.g., "+ Task"
-            chip.setChipIcon(ContextCompat.getDrawable(requireContext(), meta.iconRes));
-            chip.setChipIconSize(dpToPx(18));
-            chip.setIconStartPadding(dpToPx(4));
-            chip.setChipBackgroundColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.bg_secondary)));
-            chip.setChipStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), meta.colorRes)));
-            chip.setChipStrokeWidth((float) dpToPx(1));
-            chip.setTextColor(ContextCompat.getColor(requireContext(), meta.colorRes));
-            chip.setTextSize(12f);
-            
-            chip.setOnClickListener(v -> {
-                etShortCode.setText(section + "_");
-                etShortCode.setSelection(etShortCode.getText().length());
-                etShortCode.requestFocus();
-            });
-            cgSuggestions.addView(chip);
-        }
-    }
-
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
-    }
-
-    private void updateAssistChips(ChipGroup cgSuggestions, TextInputEditText etShortCode, String prefix) {
-        UniversalInputParser.SectionMetadata meta = UniversalInputParser.getMetadata(prefix);
-        if (meta == null) return;
-
-        cgSuggestions.removeAllViews();
-        for (String field : meta.allFields) {
-            Chip chip = new Chip(getContext());
-            chip.setText(field.substring(0, 1).toUpperCase() + field.substring(1));
-            chip.setChipBackgroundColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.bg_primary)));
-            chip.setTextColor(ContextCompat.getColor(requireContext(), meta.colorRes));
-            chip.setChipStrokeWidth((float) dpToPx(1));
-            chip.setChipStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), meta.colorRes)));
-            chip.setTextSize(11f);
-
-            chip.setOnClickListener(v -> {
-                String current = etShortCode.getText().toString();
-                if (!current.endsWith("_")) {
-                    etShortCode.setText(current + "_");
-                }
-                etShortCode.setSelection(etShortCode.getText().length());
-                etShortCode.requestFocus();
-            });
-            cgSuggestions.addView(chip);
-        }
-    }
-
-    private void resetInputUI(TextInputEditText etShortCode, ChipGroup cgFeedback, ChipGroup cgSuggestions) {
-        etShortCode.setHint("What did you bring home? Try '3 Milk exp 12/28'");
-        cgFeedback.setVisibility(View.GONE);
-        setupSuggestionChips(cgSuggestions, etShortCode);
-    }
-
-    private void showPolishedResult(UniversalInputParser.ParsedResult result, View cvResult, ImageView ivIcon, TextView tvTitle, TextView tvDetails) {
-        UniversalInputParser.SectionMetadata meta = UniversalInputParser.getMetadata(result.section);
-        if (meta == null || cvResult == null) return;
-
-        ivIcon.setImageResource(meta.iconRes);
-        ivIcon.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), meta.colorRes)).withAlpha(30));
-        ivIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), meta.colorRes)));
-
-        tvTitle.setText("Added to " + meta.title);
-        tvTitle.setTextColor(ContextCompat.getColor(requireContext(), meta.colorRes));
-
-        StringBuilder sb = new StringBuilder();
-        int count = 0;
-        for (Map.Entry<String, String> entry : result.values.entrySet()) {
-            sb.append(entry.getKey()).append(": ").append(entry.getValue());
-            if (++count < result.values.size()) sb.append("  •  ");
-        }
-        tvDetails.setText(sb.toString());
-
-        // Animate result card entry
-        cvResult.setVisibility(View.VISIBLE);
-        cvResult.setAlpha(0f);
-        cvResult.setTranslationY(20f);
-        cvResult.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(300)
-                .start();
-    }
-
-    private void updateParsingFeedback(ChipGroup cgFeedback, String input) {
-        UniversalInputParser.ParsedResult result = UniversalInputParser.parse(input);
-        cgFeedback.removeAllViews();
-        
-        if (result != null && !result.values.isEmpty()) {
-            cgFeedback.setVisibility(View.VISIBLE);
-            for (String field : result.fields) {
-                String value = result.values.get(field);
-                if (value != null) {
-                    Chip chip = new Chip(getContext());
-                    chip.setText(field + ": " + value);
-                    chip.setChipBackgroundColorResource(R.color.bg_primary);
-                    chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.green_primary));
-                    cgFeedback.addView(chip);
-                }
-            }
-        } else {
-            cgFeedback.setVisibility(View.GONE);
-        }
-    }
-
-    private void showParsingResult(UniversalInputParser.ParsedResult result) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Added to ").append(result.section.toUpperCase()).append(":\n");
-        for (Map.Entry<String, String> entry : result.values.entrySet()) {
-            sb.append("- ").append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
-        }
-        
-        // Simple Toast for now as requested
-        Toast.makeText(getContext(), sb.toString(), Toast.LENGTH_LONG).show();
-        
-        // Log it too
-        Log.d("UniversalInput", sb.toString());
     }
 
     private void handleAttentionClick(AttentionItem item) {
@@ -502,8 +294,85 @@ public class HomeFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
 
+        String action = item.getActionText();
+        if ("+ Add to Shopping".equals(action)) {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Add to Shopping List? 🛒")
+                    .setMessage("Would you like to add '" + item.getName() + "' to your Shopping List?")
+                    .setPositiveButton("Add", (d, w) -> {
+                        AppExecutor.newSingleThreadExecutor().execute(() -> {
+                            AppDatabase db = AppDatabase.getInstance(context);
+                            ShoppingItem shop = new ShoppingItem(item.getName(), "1", "pcs", false);
+                            db.shoppingDao().insert(shop);
+                            db.activityDao().insert(new ActivityRecord("Shopping List", "Added from Attention", item.getName(), System.currentTimeMillis(), CategoryUtils.getCategoryIcon(item.getLocation())));
+                            if (isAdded() && getActivity() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    Toast.makeText(context, "Added " + item.getName() + " to Shopping List!", Toast.LENGTH_SHORT).show();
+                                    viewModel.refreshDashboard();
+                                });
+                            }
+                        });
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        } else if ("Take".equals(action)) {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Confirm Medicine Dose 💊")
+                    .setMessage("Confirm taking '" + item.getName() + "'?")
+                    .setPositiveButton("Confirm Taken", (d, w) -> {
+                        AppExecutor.newSingleThreadExecutor().execute(() -> {
+                            AppDatabase db = AppDatabase.getInstance(context);
+                            try {
+                                int medId = Integer.parseInt(item.getId());
+                                MedicineEntity med = db.medicineDao().getMedicineById(medId);
+                                if (med != null) {
+                                    SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy", Locale.getDefault());
+                                    String todayStr = sdf.format(new Date());
+                                    med.setLastTakenDate(todayStr);
+                                    db.medicineDao().update(med);
+                                    db.activityDao().insert(new ActivityRecord("Medicine", "Taken", med.getMedicineName(), System.currentTimeMillis(), med.getIconResId()));
+                                    NotificationHelper.cancelNotification(context, med.getId());
+                                }
+                            } catch (Exception ignored) {}
+
+                            if (isAdded() && getActivity() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    Toast.makeText(context, "Medicine marked as taken!", Toast.LENGTH_SHORT).show();
+                                    viewModel.refreshDashboard();
+                                });
+                            }
+                        });
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        } else if ("Mark as Done".equals(action)) {
+            AppExecutor.newSingleThreadExecutor().execute(() -> {
+                AppDatabase db = AppDatabase.getInstance(context);
+                try {
+                    int todoId = Integer.parseInt(item.getId());
+                    TodoItem todo = db.todoDao().getTodoById(todoId);
+                    if (todo != null) {
+                        todo.setCompleted(true);
+                        todo.setStatusChangeTime(System.currentTimeMillis());
+                        db.todoDao().update(todo);
+                        db.activityDao().insert(new ActivityRecord("To-Do", "Completed", todo.getTitle(), System.currentTimeMillis(), R.drawable.ic_todo_item));
+                    }
+                } catch (Exception ignored) {}
+
+                if (isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        Toast.makeText(context, "Task marked as done!", Toast.LENGTH_SHORT).show();
+                        viewModel.refreshDashboard();
+                    });
+                }
+            });
+            return;
+        }
+
         AppDatabase db = AppDatabase.getInstance(context);
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
             Bundle args = new Bundle();
             int navAction = -1;
 

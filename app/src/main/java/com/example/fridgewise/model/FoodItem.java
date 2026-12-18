@@ -2,10 +2,11 @@ package com.example.fridgewise.model;
 
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import java.io.Serializable;
 
-@Entity(tableName = "food_items")
+@Entity(tableName = "food_items", indices = {@Index("expiryTimestamp")})
 public class FoodItem implements Serializable {
     
     @PrimaryKey(autoGenerate = true)

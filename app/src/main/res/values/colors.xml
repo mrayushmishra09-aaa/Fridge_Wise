@@ -61,6 +61,18 @@
     <color name="badge_orange_text">#E65100</color>
     <color name="badge_purple_text">#6200EA</color>
 
+    <!-- Tag Colors (Light Mode) -->
+    <color name="tag_blue_bg">#E3F2FD</color>
+    <color name="tag_blue_text">#1565C0</color>
+    <color name="tag_orange_bg">#FFF3E0</color>
+    <color name="tag_orange_text">#E65100</color>
+    <color name="tag_purple_bg">#F3E5F5</color>
+    <color name="tag_purple_text">#6200EA</color>
+    <color name="tag_gray_bg">#F5F5F5</color>
+    <color name="tag_gray_text">#616161</color>
+    <color name="tag_teal_bg">#E0F2F1</color>
+    <color name="tag_teal_text">#00695C</color>
+
     <!-- Semantic Colors for Dark Mode Support -->
     <color name="bg_primary">#F5F5F5</color>
     <color name="bg_secondary">#FFFFFF</color>
@@ -206,4 +218,10 @@
     <color name="streak_prio_med_text">#F97316</color>
     <color name="streak_prio_low_bg">#E0F2FE</color>
     <color name="streak_prio_low_text">#0284C7</color>
+
+    <!-- Icon Tile Colors (Light Mode) -->
+    <color name="icon_tile_bg">#F4F8F5</color>
+    <color name="icon_tile_stroke">#D5E0D7</color>
+    <color name="icon_tile_selected_bg">#E8F5E9</color>
+    <color name="icon_tile_selected_stroke">#2D6A4F</color>
 </resources>

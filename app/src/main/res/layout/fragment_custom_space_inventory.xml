@@ -48,10 +48,21 @@
                     android:src="@drawable/ic_more_vert"
                     app:tint="@color/text_primary" />
                 <ImageView
-                    android:id="@+id/btnViewToggle"
+                    android:id="@+id/btnSearchToggle"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_toStartOf="@id/btnMoreOptions"
+                    android:layout_centerVertical="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_search_24"
+                    app:tint="@color/text_primary"
+                    android:contentDescription="Toggle Search" />
+                <ImageView
+                    android:id="@+id/btnViewToggle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_toStartOf="@id/btnSearchToggle"
                     android:layout_centerVertical="true"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="12dp"
@@ -75,22 +86,27 @@
                     android:layout_centerVertical="true"
                     android:src="@drawable/ic_close"
                     app:tint="@color/text_primary" />
-                <CheckBox
-                    android:id="@+id/cbSelectAll"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                <ImageView
+                    android:id="@+id/btnSelectAllIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_centerVertical="true"
-                    android:layout_marginStart="@dimen/spacing_16"
+                    android:layout_marginStart="@dimen/spacing_12"
                     android:layout_toEndOf="@id/btnCloseSelection"
-                    android:button="@drawable/ic_check_tick"
-                    android:buttonTint="@color/green_primary" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_select_all_off"
+                    android:contentDescription="@string/toggle_quick_actions_desc" />
+
                 <TextView
                     android:id="@+id/tvSelectionCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/spacing_12"
-                    android:layout_toEndOf="@id/cbSelectAll"
+                    android:layout_toEndOf="@id/btnSelectAllIcon"
                     android:text="0 selected"
                     style="@style/TextAppearance.App.TitleMedium" />
                 <LinearLayout
@@ -99,6 +115,16 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/btnDuplicateSelected"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_copy"
+                        app:tint="@color/green_primary"
+                        android:contentDescription="Duplicate Selected" />
 
                     <ImageView
                         android:id="@+id/btnShareSelected"
@@ -121,13 +147,13 @@
             </RelativeLayout>
         </FrameLayout>
 
-        <!-- Banner Card -->
+        <!-- Compact Banner Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cvBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/screen_padding"
-            android:layout_marginBottom="@dimen/spacing_24"
+            android:layout_marginBottom="@dimen/spacing_12"
             app:cardCornerRadius="@dimen/radius_large"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
@@ -136,7 +162,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_banner_gradient"
-                android:padding="@dimen/spacing_20">
+                android:padding="14dp">
 
                 <TextView
                     android:id="@+id/tvBannerMsg"
@@ -152,8 +178,8 @@
 
                 <ImageView
                     android:id="@+id/btnToggleBanner"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
@@ -164,62 +190,54 @@
                     android:contentDescription="@string/toggle_quick_actions_desc"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
+
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/progressOverall"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_16"
-                    android:layout_marginEnd="@dimen/spacing_16"
+                    android:layout_marginTop="8dp"
                     android:progress="40"
                     app:indicatorColor="@color/white"
-                    app:layout_constraintEnd_toStartOf="@+id/ivBannerIllustration"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvBannerMsg"
                     app:trackColor="#4DFFFFFF"
                     app:trackCornerRadius="4dp"
-                    app:trackThickness="8dp" />
+                    app:trackThickness="6dp" />
                 <TextView
                     android:id="@+id/tvProgressPercent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_8"
+                    android:layout_marginTop="6dp"
                     android:text="40% Completed"
                     android:textColor="@color/white"
                     style="@style/TextAppearance.App.LabelLarge"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/progressOverall"
                     app:layout_constraintBottom_toBottomOf="parent" />
-                <ImageView
-                    android:id="@+id/ivBannerIllustration"
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/bellbrain_img_memorysection"
-                    android:alpha="0.9"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Search Bar -->
+        <!-- Collapsible Search Bar (Hidden by default) -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/layoutCollapsibleSearch"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="50dp"
             android:layout_marginHorizontal="@dimen/screen_padding"
-            android:layout_marginBottom="@dimen/spacing_16"
+            android:layout_marginBottom="@dimen/spacing_12"
+            android:visibility="gone"
             app:cardBackgroundColor="@color/bg_secondary"
             app:cardCornerRadius="@dimen/radius_pill"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/divider_color">
+            app:strokeColor="@color/green_primary"
+            tools:visibility="visible">
             <SearchView
                 android:id="@+id/searchView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:iconifiedByDefault="false"
                 android:queryBackground="@android:color/transparent"
-                android:queryHint="Search items..." />
+                android:queryHint="Search within section..." />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Quick Shopping Input with Plus Bar -->

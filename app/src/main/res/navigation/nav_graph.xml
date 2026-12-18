@@ -114,4 +114,22 @@
         android:label="Space Inventory"
         tools:layout="@layout/fragment_custom_space_inventory" />
 
+    <fragment
+        android:id="@+id/personalChamberFragment"
+        android:name="com.example.fridgewise.ui.fragments.PersonalChamberFragment"
+        android:label="Personal"
+        tools:layout="@layout/fragment_personal_chamber" />
+
+    <fragment
+        android:id="@+id/chamberDetailFragment"
+        android:name="com.example.fridgewise.ui.fragments.ChamberDetailFragment"
+        android:label="Chamber Detail"
+        tools:layout="@layout/fragment_chamber_detail" />
+
+    <fragment
+        android:id="@+id/alertsFragment"
+        android:name="com.example.fridgewise.ui.fragments.AlertsFragment"
+        android:label="Attention Center"
+        tools:layout="@layout/fragment_alerts" />
+
 </navigation>

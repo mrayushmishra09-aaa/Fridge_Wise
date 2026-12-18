@@ -53,7 +53,7 @@ public class BarcodeScannerActivity extends AppCompatActivity {
         setContentView(R.layout.activity_barcode_scanner);
 
         previewView = findViewById(R.id.previewView);
-        cameraExecutor = Executors.newSingleThreadExecutor();
+        cameraExecutor = AppExecutor.newSingleThreadExecutor();
         scanner = BarcodeScanning.getClient();
 
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
@@ -138,8 +138,6 @@ public class BarcodeScannerActivity extends AppCompatActivity {
 
     private void onBarcodeDetected(String barcode) {
         // Prevent multiple rapid detections
-        cameraExecutor.shutdown();
-        
         Intent data = new Intent();
         data.putExtra("BARCODE_RESULT", barcode);
         setResult(RESULT_OK, data);

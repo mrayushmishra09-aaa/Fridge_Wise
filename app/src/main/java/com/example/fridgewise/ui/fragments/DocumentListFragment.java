@@ -18,6 +18,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.Intent;
@@ -58,7 +59,6 @@ public class DocumentListFragment extends Fragment {
     private TextView tvDocCount, tvSelectionCount;
     private View llEmptyState, headerLayout;
     private Toolbar selectionToolbar;
-    private CheckBox cbSelectAll;
     private RecyclerView rvDocuments;
     private FloatingActionButton fab;
     private List<DocumentItem> currentDocuments = new ArrayList<>();
@@ -148,7 +148,6 @@ public class DocumentListFragment extends Fragment {
         selectionToolbar = view.findViewById(R.id.selectionToolbar);
         headerLayout = view.findViewById(R.id.headerLayout);
         tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
-        cbSelectAll = view.findViewById(R.id.cbSelectAll);
 
         // --- Selection Toolbar Actions ---
         if (selectionToolbar != null) {
@@ -167,12 +166,18 @@ public class DocumentListFragment extends Fragment {
             });
         }
 
-        if (cbSelectAll != null) {
-            cbSelectAll.setOnClickListener(v -> {
-                if (cbSelectAll.isChecked()) {
+        ImageView btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                HapticUtils.performHaptic(v);
+                ViewAnimationUtils.animateCheck(v);
+                boolean selectAll = adapter.getSelectedItems().size() < currentDocuments.size();
+                if (selectAll) {
                     adapter.selectAll();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
                 } else {
                     adapter.clearSelection();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
                 }
             });
         }
@@ -205,13 +210,10 @@ public class DocumentListFragment extends Fragment {
             @Override
             public void onSelectionCountChanged(int count) {
                 if (tvSelectionCount != null) {
-                    if (count > 0 && count == currentDocuments.size()) {
-                        tvSelectionCount.setText("All selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(true);
-                    } else {
-                        tvSelectionCount.setText(count + " selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(false);
-                    }
+                    boolean isAll = count > 0 && count == currentDocuments.size();
+                    tvSelectionCount.setText(isAll ? "All selected" : count + " selected");
+                    ImageView btnIcon = getView() != null ? getView().findViewById(R.id.btnSelectAllIcon) : null;
+                    if (btnIcon != null) btnIcon.setImageResource(isAll ? R.drawable.ic_select_all : R.drawable.ic_select_all_off);
                 }
             }
         });
@@ -227,29 +229,17 @@ public class DocumentListFragment extends Fragment {
                     if (position != RecyclerView.NO_POSITION && currentDocuments != null && position < currentDocuments.size()) {
                         DocumentItem itemToDelete = currentDocuments.get(position);
                         
-                        // Delete with standard native confirmation dialog
-                        new AlertDialog.Builder(requireContext())
-                                .setTitle("Delete Document")
-                                .setMessage("Are you sure you want to delete this document? This action cannot be undone.")
-                                .setPositiveButton("Delete Forever", (dialog, which) -> {
-                                    new Thread(() -> {
-                                        deleteDocumentFiles(itemToDelete);
-                                        AppDatabase.getInstance(requireContext()).documentDao().delete(itemToDelete);
-                                        if (getActivity() != null) {
-                                            getActivity().runOnUiThread(() -> {
-                                                Toast.makeText(requireContext(), "Deleted", Toast.LENGTH_SHORT).show();
-                                                loadDocuments();
-                                            });
-                                        }
-                                    }).start();
-                                })
-                                .setNegativeButton("Cancel", (dialog, which) -> {
-                                    adapter.notifyItemChanged(position);
-                                })
-                                .setOnCancelListener(dialog -> {
-                                    adapter.notifyItemChanged(position);
-                                })
-                                .show();
+                        new Thread(() -> {
+                            Context context = requireContext().getApplicationContext();
+                            deleteDocumentFiles(itemToDelete);
+                            AppDatabase.getInstance(context).documentDao().delete(itemToDelete);
+                            if (isAdded()) {
+                                requireActivity().runOnUiThread(() -> {
+                                    Toast.makeText(context, "Document deleted", Toast.LENGTH_SHORT).show();
+                                    loadDocuments();
+                                });
+                            }
+                        }).start();
                     }
                 }
             }).attachToRecyclerView(rvDocuments);
@@ -322,7 +312,6 @@ public class DocumentListFragment extends Fragment {
         if (selectionToolbar != null) selectionToolbar.setVisibility(View.GONE);
         if (headerLayout != null) headerLayout.setVisibility(View.VISIBLE);
         if (fab != null) fab.show();
-        if (cbSelectAll != null) cbSelectAll.setChecked(false);
 
         // Show main bottom navigation
         if (getActivity() != null) {
@@ -375,8 +364,18 @@ public class DocumentListFragment extends Fragment {
                     }
                     
                     if (file.exists()) {
-                        Uri contentUri = FileProvider.getUriForFile(requireContext(), "com.example.fridgewise.fileprovider", file);
-                        imageUris.add(contentUri);
+                        File canonicalFile = file.getCanonicalFile();
+                        File filesDir = requireContext().getFilesDir().getCanonicalFile();
+                        File externalFilesDir = requireContext().getExternalFilesDir(null);
+                        File canonicalExternalDir = externalFilesDir != null ? externalFilesDir.getCanonicalFile() : null;
+
+                        boolean isWithinFilesDir = canonicalFile.getPath().startsWith(filesDir.getPath());
+                        boolean isWithinExternal = canonicalExternalDir != null && canonicalFile.getPath().startsWith(canonicalExternalDir.getPath());
+
+                        if (isWithinFilesDir || isWithinExternal) {
+                            Uri contentUri = FileProvider.getUriForFile(requireContext(), "com.example.fridgewise.fileprovider", canonicalFile);
+                            imageUris.add(contentUri);
+                        }
                     }
                 } catch (Exception ignored) {}
             }

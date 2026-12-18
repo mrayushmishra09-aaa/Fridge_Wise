@@ -25,4 +25,16 @@ public interface FoodItemDao {
 
     @Query("SELECT * FROM food_items WHERE id = :id")
     FoodItem getItemById(int id);
+
+    @Query("SELECT DISTINCT name FROM food_items WHERE name LIKE '%' || :query || '%' LIMIT 10")
+    List<String> searchItemNames(String query);
+
+    @Query("SELECT DISTINCT name FROM food_items ORDER BY id DESC LIMIT 10")
+    List<String> getRecentItemNames();
+
+    @Query("SELECT * FROM food_items WHERE name = :name ORDER BY id DESC LIMIT 1")
+    FoodItem getLastItemByName(String name);
+
+    @Query("DELETE FROM food_items")
+    void deleteAll();
 }

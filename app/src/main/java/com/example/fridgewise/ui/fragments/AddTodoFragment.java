@@ -151,7 +151,7 @@ public class AddTodoFragment extends Fragment {
                     if (existingTask.isReminderSet()) {
                         scheduleTodoNotification(existingTask);
                     } else {
-                        NotificationHelper.cancelNotification(requireContext(), existingTask.getId() + 20000); // Unique offset for todos
+                        NotificationHelper.cancelNotification(requireContext(), NotificationHelper.generateId("TODO", existingTask.getId())); // Unique offset for todos
                     }
 
                     requireActivity().runOnUiThread(() -> {
@@ -246,7 +246,7 @@ public class AddTodoFragment extends Fragment {
         if (task.getDate().isEmpty() || task.getTime().isEmpty()) return;
         try {
             String dateTimeStr = task.getDate() + " " + task.getTime();
-            SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy HH:mm", Locale.getDefault());
+            SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy HH:mm", Locale.US);
             Date date = sdf.parse(dateTimeStr);
             if (date != null) {
                 ReminderCoordinator coordinator = new ReminderCoordinator(requireContext());

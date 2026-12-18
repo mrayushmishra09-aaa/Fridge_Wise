@@ -34,13 +34,23 @@ public class NotificationFollowUpWorker extends Worker {
         boolean isPending = false;
         int actualItemId = getInputData().getInt("item_id_actual", 0);
         if (actualItemId == 0) {
-            actualItemId = ("MEDICINE".equals(type)) ? id - 10000 : id - 20000;
+            if ("MEDICINE".equals(type)) {
+                actualItemId = Math.abs((id - 100000) % 200000);
+            } else if ("TODO".equals(type)) {
+                actualItemId = Math.abs((id - 300000) % 200000);
+            } else if ("FOOD".equals(type)) {
+                actualItemId = Math.abs((id - 500000) % 200000);
+            } else if ("CUSTOM".equals(type) || "SPACE".equals(type)) {
+                actualItemId = Math.abs((id - 700000) % 200000);
+            } else {
+                actualItemId = Math.abs((id - 900000) % 200000);
+            }
         }
 
         if ("MEDICINE".equals(type)) {
             MedicineEntity med = db.medicineDao().getMedicineById(actualItemId);
             if (med != null) {
-                String today = new SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(new Date());
+                String today = new SimpleDateFormat("d/M/yyyy", Locale.US).format(new Date());
                 if (!today.equals(med.getLastTakenDate())) {
                     isPending = true;
                 }

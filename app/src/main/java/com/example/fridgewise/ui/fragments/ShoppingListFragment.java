@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -30,6 +31,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.transition.TransitionManager;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -46,10 +48,13 @@ public class ShoppingListFragment extends Fragment {
     private EditText etQuickAdd;
     private ImageButton btnQuickAdd, btnBack, btnShare;
     private View selectionToolbar, headerLayout;
-    private CheckBox cbSelectAll;
     private FloatingActionButton fabAdd;
     private AppDatabase db;
     private View llEmptyState;
+    private View layoutBatchSyncBar;
+    private TextView tvBatchSyncCount;
+    private com.google.android.material.button.MaterialButton btnBatchSyncAdd;
+    private ImageView btnCloseBatchSync;
 
     @Nullable
     @Override
@@ -69,7 +74,6 @@ public class ShoppingListFragment extends Fragment {
         selectionToolbar = view.findViewById(R.id.selectionToolbar);
         headerLayout = view.findViewById(R.id.layoutStandardHeader);
         tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
-        cbSelectAll = view.findViewById(R.id.cbSelectAll);
 
         view.findViewById(R.id.btnCloseSelection).setOnClickListener(v -> exitSelectionMode());
         view.findViewById(R.id.btnBulkDelete).setOnClickListener(v -> bulkDelete());
@@ -78,10 +82,19 @@ public class ShoppingListFragment extends Fragment {
             btnBulkShare.setOnClickListener(v -> bulkShare());
         }
 
-        if (cbSelectAll != null) {
-            cbSelectAll.setOnClickListener(v -> {
-                if (cbSelectAll.isChecked()) adapter.selectAll();
-                else adapter.clearSelection();
+        ImageView btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                HapticUtils.performHaptic(v);
+                ViewAnimationUtils.animateCheck(v);
+                boolean selectAll = adapter.getSelectedItems().size() < shoppingItems.size();
+                if (selectAll) {
+                    adapter.selectAll();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
+                } else {
+                    adapter.clearSelection();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
+                }
             });
         }
 
@@ -103,6 +116,21 @@ public class ShoppingListFragment extends Fragment {
         btnShare.setOnClickListener(v -> shareShoppingList());
 
         fabAdd.setOnClickListener(v -> showAddEditDialog(null));
+
+        layoutBatchSyncBar = view.findViewById(R.id.layoutBatchInventorySyncBar);
+        tvBatchSyncCount = view.findViewById(R.id.tvBatchSyncCount);
+        btnBatchSyncAdd = view.findViewById(R.id.btnBatchSyncAdd);
+        btnCloseBatchSync = view.findViewById(R.id.btnCloseBatchSync);
+
+        if (btnCloseBatchSync != null) {
+            btnCloseBatchSync.setOnClickListener(v -> {
+                if (layoutBatchSyncBar != null) layoutBatchSyncBar.setVisibility(View.GONE);
+            });
+        }
+
+        if (btnBatchSyncAdd != null) {
+            btnBatchSyncAdd.setOnClickListener(v -> batchAddCheckedToInventory());
+        }
 
         return view;
     }
@@ -156,6 +184,7 @@ public class ShoppingListFragment extends Fragment {
             @Override
             public void onStatusChange(ShoppingItem item, boolean isCompleted) {
                 updateItem(item);
+                updateBatchSyncBarState();
             }
 
             @Override
@@ -167,13 +196,10 @@ public class ShoppingListFragment extends Fragment {
             @Override
             public void onSelectionCountChanged(int count) {
                 if (tvSelectionCount != null) {
-                    if (count > 0 && count == shoppingItems.size()) {
-                        tvSelectionCount.setText("All selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(true);
-                    } else {
-                        tvSelectionCount.setText(count + " selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(false);
-                    }
+                    boolean isAll = count > 0 && count == shoppingItems.size();
+                    tvSelectionCount.setText(isAll ? "All selected" : count + " selected");
+                    ImageView btnIcon = getView() != null ? getView().findViewById(R.id.btnSelectAllIcon) : null;
+                    if (btnIcon != null) btnIcon.setImageResource(isAll ? R.drawable.ic_select_all : R.drawable.ic_select_all_off);
                 }
             }
         });
@@ -191,19 +217,8 @@ public class ShoppingListFragment extends Fragment {
                 if (position != RecyclerView.NO_POSITION && position < shoppingItems.size()) {
                     ShoppingItem itemToDelete = shoppingItems.get(position);
                     
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Delete Shopping Item?")
-                            .setMessage("Are you sure you want to delete this item? This action cannot be undone.")
-                            .setPositiveButton("Delete Forever", (dialog, which) -> {
-                                deleteItem(itemToDelete);
-                            })
-                            .setNegativeButton("Cancel", (dialog, which) -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .setOnCancelListener(dialog -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .show();
+                    deleteItem(itemToDelete);
+                    Toast.makeText(requireContext(), itemToDelete.getName() + " deleted", Toast.LENGTH_SHORT).show();
                 }
             }
         }).attachToRecyclerView(rvShoppingList);
@@ -219,7 +234,6 @@ public class ShoppingListFragment extends Fragment {
         if (selectionToolbar != null) selectionToolbar.setVisibility(View.GONE);
         if (headerLayout != null) headerLayout.setVisibility(View.VISIBLE);
         if (adapter != null) adapter.clearSelection();
-        if (cbSelectAll != null) cbSelectAll.setChecked(false);
         if (fabAdd != null) fabAdd.show();
     }
 
@@ -231,21 +245,91 @@ public class ShoppingListFragment extends Fragment {
                 .setTitle("Delete " + selectedItems.size() + " items?")
                 .setMessage("This action cannot be undone.")
                 .setPositiveButton("Delete Forever", (dialog, which) -> {
-                    new Thread(() -> {
+                    AppExecutor.newSingleThreadExecutor().execute(() -> {
                         for (ShoppingItem item : selectedItems) {
                             db.shoppingDao().delete(item);
                         }
-                        if (isAdded()) {
+                        if (isAdded() && getActivity() != null) {
                             requireActivity().runOnUiThread(() -> {
                                 Toast.makeText(getContext(), "Items deleted", Toast.LENGTH_SHORT).show();
                                 exitSelectionMode();
                                 loadItems();
                             });
                         }
-                    }).start();
+                    });
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void updateBatchSyncBarState() {
+        if (layoutBatchSyncBar == null || tvBatchSyncCount == null || getView() == null) return;
+        int checkedCount = 0;
+        for (ShoppingItem item : shoppingItems) {
+            if (item.isCompleted()) checkedCount++;
+        }
+
+        if (checkedCount > 0) {
+            TransitionManager.beginDelayedTransition((ViewGroup) getView());
+            layoutBatchSyncBar.setVisibility(View.VISIBLE);
+            tvBatchSyncCount.setText(checkedCount + (checkedCount == 1 ? " item checked" : " items checked") + " ready for inventory");
+        } else {
+            TransitionManager.beginDelayedTransition((ViewGroup) getView());
+            layoutBatchSyncBar.setVisibility(View.GONE);
+        }
+    }
+
+    private void batchAddCheckedToInventory() {
+        List<ShoppingItem> checkedItems = new ArrayList<>();
+        for (ShoppingItem item : shoppingItems) {
+            if (item.isCompleted()) {
+                checkedItems.add(item);
+            }
+        }
+
+        if (checkedItems.isEmpty()) {
+            Toast.makeText(getContext(), "No completed items to add", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        android.content.Context context = getContext();
+        if (context == null) return;
+
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
+            AppDatabase database = AppDatabase.getInstance(context);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            String purchaseDate = cal.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (cal.get(java.util.Calendar.MONTH) + 1) + "/" + cal.get(java.util.Calendar.YEAR);
+            cal.add(java.util.Calendar.DAY_OF_MONTH, 7);
+            String expiryDate = cal.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (cal.get(java.util.Calendar.MONTH) + 1) + "/" + cal.get(java.util.Calendar.YEAR);
+            long timestamp = cal.getTimeInMillis();
+
+            int addedCount = 0;
+            for (ShoppingItem item : checkedItems) {
+                double qty = 1.0;
+                if (item.getQuantity() != null && !item.getQuantity().trim().isEmpty()) {
+                    try {
+                        qty = Double.parseDouble(item.getQuantity().trim());
+                    } catch (Exception ignored) {
+                        qty = 1.0;
+                    }
+                }
+
+                String category = "Others";
+                FoodItem food = new FoodItem(item.getName(), qty, item.getUnit() != null ? item.getUnit() : "pcs", category, purchaseDate, expiryDate);
+                food.setExpiryTimestamp(timestamp);
+                database.foodItemDao().insert(food);
+                database.activityDao().insert(new ActivityRecord("Food Inventory", "Added from Shopping", item.getName(), System.currentTimeMillis(), CategoryUtils.getCategoryIcon(category)));
+                addedCount++;
+            }
+
+            final int count = addedCount;
+            if (isAdded() && getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    Toast.makeText(context, "Added " + count + " items to Inventory! 🧊", Toast.LENGTH_LONG).show();
+                    if (layoutBatchSyncBar != null) layoutBatchSyncBar.setVisibility(View.GONE);
+                });
+            }
+        });
     }
 
     private void bulkShare() {

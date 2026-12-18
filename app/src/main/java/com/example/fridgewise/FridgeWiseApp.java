@@ -2,6 +2,7 @@ package com.example.fridgewise;
 
 import android.app.Application;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 import com.example.fridgewise.data.PreferenceManager;
 
 public class FridgeWiseApp extends Application {
@@ -9,6 +10,7 @@ public class FridgeWiseApp extends Application {
     public void onCreate() {
         super.onCreate();
         applyTheme();
+        applyLanguage();
     }
 
     public void applyTheme() {
@@ -25,5 +27,15 @@ public class FridgeWiseApp extends Application {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
                 break;
         }
+    }
+
+    public void applyLanguage() {
+        try {
+            PreferenceManager pref = new PreferenceManager(this);
+            String lang = pref.getLanguage();
+            if (lang != null && !lang.isEmpty()) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang));
+            }
+        } catch (Exception ignored) {}
     }
 }

@@ -27,6 +27,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.SearchView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,7 +38,9 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import com.example.fridgewise.util.AppExecutor;
+
+import java.util.concurrent.Executor;
 
 public class InventoryFragment extends Fragment {
 
@@ -45,12 +48,11 @@ public class InventoryFragment extends Fragment {
     private FoodAdapter adapter;
     private View llEmptyState, selectionToolbar, headerLayout;
     private TextView tvSelectionCount;
-    private CheckBox cbSelectAll;
     private List<FoodItem> allFoodItems = new ArrayList<>();
     private List<FoodItem> currentFilteredItems = new ArrayList<>();
     private String currentCategory = "All";
     private String currentSearchQuery = "";
-    private final Executor executor = Executors.newSingleThreadExecutor();
+    private final Executor executor = AppExecutor.newSingleThreadExecutor();
 
     public InventoryFragment() {
         // Required empty public constructor
@@ -76,7 +78,6 @@ public class InventoryFragment extends Fragment {
         selectionToolbar = view.findViewById(R.id.selectionToolbar);
         headerLayout = view.findViewById(R.id.layoutStandardHeader);
         tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
-        cbSelectAll = view.findViewById(R.id.cbSelectAll);
 
         View btnBack = view.findViewById(R.id.btnBackInventory);
         if (btnBack != null) {
@@ -90,10 +91,19 @@ public class InventoryFragment extends Fragment {
             btnBulkShare.setOnClickListener(v -> bulkShare());
         }
 
-        if (cbSelectAll != null) {
-            cbSelectAll.setOnClickListener(v -> {
-                if (cbSelectAll.isChecked()) adapter.selectAll();
-                else adapter.clearSelection();
+        ImageView btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                HapticUtils.performHaptic(v);
+                ViewAnimationUtils.animateCheck(v);
+                boolean selectAll = adapter.getSelectedItems().size() < currentFilteredItems.size();
+                if (selectAll) {
+                    adapter.selectAll();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
+                } else {
+                    adapter.clearSelection();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
+                }
             });
         }
 
@@ -127,13 +137,10 @@ public class InventoryFragment extends Fragment {
             @Override
             public void onSelectionCountChanged(int count) {
                 if (tvSelectionCount != null) {
-                    if (count > 0 && count == currentFilteredItems.size()) {
-                        tvSelectionCount.setText("All selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(true);
-                    } else {
-                        tvSelectionCount.setText(count + " selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(false);
-                    }
+                    boolean isAll = count > 0 && count == currentFilteredItems.size();
+                    tvSelectionCount.setText(isAll ? "All selected" : count + " selected");
+                    ImageView btnIcon = getView() != null ? getView().findViewById(R.id.btnSelectAllIcon) : null;
+                    if (btnIcon != null) btnIcon.setImageResource(isAll ? R.drawable.ic_select_all : R.drawable.ic_select_all_off);
                 }
             }
         });
@@ -275,7 +282,35 @@ public class InventoryFragment extends Fragment {
             NotificationHelper.cancelNotification(context, notificationId);
 
             loadItems();
+
+            if (isAdded() && getActivity() != null) {
+                getActivity().runOnUiThread(() -> promptAddToShoppingList(foodItem));
+            }
         });
+    }
+
+    private void promptAddToShoppingList(FoodItem item) {
+        if (!isAdded() || getContext() == null) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Add to Shopping List? 🛒")
+                .setMessage("Would you like to add '" + item.getName() + "' to your Shopping List?")
+                .setPositiveButton("Add to Shopping List", (d, w) -> {
+                    Context context = getContext();
+                    if (context == null) return;
+                    executor.execute(() -> {
+                        AppDatabase db = AppDatabase.getInstance(context);
+                        String qtyStr = String.valueOf(item.getQuantity());
+                        ShoppingItem shop = new ShoppingItem(item.getName(), qtyStr, item.getUnit() != null ? item.getUnit() : "pcs", false);
+                        db.shoppingDao().insert(shop);
+                        db.activityDao().insert(new ActivityRecord("Shopping List", "Added from Inventory", item.getName(), System.currentTimeMillis(), CategoryUtils.getCategoryIcon(item.getCategory())));
+
+                        if (isAdded() && getActivity() != null) {
+                            getActivity().runOnUiThread(() -> Toast.makeText(context, "Added " + item.getName() + " to Shopping List!", Toast.LENGTH_SHORT).show());
+                        }
+                    });
+                })
+                .setNegativeButton("No, Thanks", null)
+                .show();
     }
 
     private void setupSwipeToDelete() {
@@ -286,19 +321,8 @@ public class InventoryFragment extends Fragment {
                 if (position != RecyclerView.NO_POSITION && adapter.getFoodList() != null && position < adapter.getFoodList().size()) {
                     FoodItem itemToDelete = adapter.getFoodList().get(position);
                     
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Delete " + itemToDelete.getName() + "?")
-                            .setMessage("This action cannot be undone.")
-                            .setPositiveButton("Delete Forever", (dialog, which) -> {
-                                deleteItem(itemToDelete);
-                            })
-                            .setNegativeButton("Cancel", (dialog, which) -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .setOnCancelListener(dialog -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .show();
+                    deleteItem(itemToDelete);
+                    Toast.makeText(requireContext(), itemToDelete.getName() + " deleted", Toast.LENGTH_SHORT).show();
                 }
             }
         }).attachToRecyclerView(recyclerView);
@@ -313,7 +337,6 @@ public class InventoryFragment extends Fragment {
         if (selectionToolbar != null) selectionToolbar.setVisibility(View.GONE);
         if (headerLayout != null) headerLayout.setVisibility(View.VISIBLE);
         if (adapter != null) adapter.clearSelection();
-        if (cbSelectAll != null) cbSelectAll.setChecked(false);
     }
 
     private void bulkDelete() {

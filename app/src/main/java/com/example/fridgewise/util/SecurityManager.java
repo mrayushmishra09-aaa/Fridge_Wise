@@ -34,7 +34,7 @@ public class SecurityManager {
     private static final String KEY_FAILED_ATTEMPTS = "failed_attempts";
     private static final String KEY_LOCKOUT_UNTIL = "lockout_until";
 
-    private static final int PBKDF2_ITERATIONS = 10000;
+    private static final int PBKDF2_ITERATIONS = 210000;
     private static final int KEY_LENGTH_BITS = 256;
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCKOUT_DURATION_MS = 30000; // 30 seconds
@@ -47,22 +47,33 @@ public class SecurityManager {
     private boolean isAppUnlockedInSession = false;
 
     private SecurityManager(Context context) {
+        Context appContext = context.getApplicationContext();
         try {
-            MasterKey masterKey = new MasterKey.Builder(context.getApplicationContext())
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build();
-
-            prefs = EncryptedSharedPreferences.create(
-                    context.getApplicationContext(),
-                    PREF_NAME,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            );
+            prefs = createEncryptedPrefs(appContext);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to initialize EncryptedSharedPreferences for SecurityManager", e);
-            prefs = context.getApplicationContext().getSharedPreferences("FridgeWise_Security_Fallback", Context.MODE_PRIVATE);
+            Log.e(TAG, "KeyStore error during EncryptedSharedPreferences init, attempting secure recreation...", e);
+            try {
+                appContext.deleteSharedPreferences(PREF_NAME);
+                prefs = createEncryptedPrefs(appContext);
+            } catch (Exception ex) {
+                Log.e(TAG, "Fatal: Unable to initialize EncryptedSharedPreferences securely", ex);
+                throw new SecurityException("Failed to initialize security preferences securely. Aborting plaintext fallback.", ex);
+            }
         }
+    }
+
+    private SharedPreferences createEncryptedPrefs(Context appContext) throws Exception {
+        MasterKey masterKey = new MasterKey.Builder(appContext)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+
+        return EncryptedSharedPreferences.create(
+                appContext,
+                PREF_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        );
     }
 
     public static synchronized SecurityManager getInstance(Context context) {
@@ -235,15 +246,20 @@ public class SecurityManager {
 
     public boolean isLockedOut() {
         long lockoutUntil = prefs.getLong(KEY_LOCKOUT_UNTIL, 0);
-        if (lockoutUntil > System.currentTimeMillis()) {
-            return true;
+        if (lockoutUntil > 1000000000000L || lockoutUntil > SystemClock.elapsedRealtime() + LOCKOUT_DURATION_MS) {
+            resetFailedAttempts();
+            return false;
         }
-        return false;
+        return lockoutUntil > SystemClock.elapsedRealtime();
     }
 
     public long getLockoutRemainingSeconds() {
         long lockoutUntil = prefs.getLong(KEY_LOCKOUT_UNTIL, 0);
-        long now = System.currentTimeMillis();
+        if (lockoutUntil > 1000000000000L || lockoutUntil > SystemClock.elapsedRealtime() + LOCKOUT_DURATION_MS) {
+            resetFailedAttempts();
+            return 0;
+        }
+        long now = SystemClock.elapsedRealtime();
         if (lockoutUntil > now) {
             return (lockoutUntil - now) / 1000;
         }
@@ -253,7 +269,7 @@ public class SecurityManager {
     private void recordFailedAttempt() {
         int failed = prefs.getInt(KEY_FAILED_ATTEMPTS, 0) + 1;
         if (failed >= MAX_FAILED_ATTEMPTS) {
-            long lockoutUntil = System.currentTimeMillis() + LOCKOUT_DURATION_MS;
+            long lockoutUntil = SystemClock.elapsedRealtime() + LOCKOUT_DURATION_MS;
             prefs.edit()
                     .putInt(KEY_FAILED_ATTEMPTS, 0)
                     .putLong(KEY_LOCKOUT_UNTIL, lockoutUntil)

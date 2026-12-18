@@ -98,28 +98,6 @@
         android:textColor="@color/profile_text_primary"
         android:textSize="15sp" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="PASSWORD"
-        android:textColor="@color/profile_text_secondary"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.1" />
-
-    <EditText
-        android:id="@+id/etEditPassword"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_input_field"
-        android:hint="Enter new password"
-        android:inputType="textPassword"
-        android:paddingHorizontal="16dp"
-        android:textColor="@color/profile_text_primary"
-        android:textSize="15sp" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSaveProfile"
         android:layout_width="match_parent"

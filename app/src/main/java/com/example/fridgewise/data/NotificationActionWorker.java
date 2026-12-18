@@ -75,12 +75,16 @@ public class NotificationActionWorker extends Worker {
     private void handleTakeDose(AppDatabase db, int actualId, int notificationId, Context context) {
         MedicineEntity med = db.medicineDao().getMedicineById(actualId);
         if (med != null) {
-            String today = new SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(new Date());
+            String today = new SimpleDateFormat("d/M/yyyy", Locale.US).format(new Date());
             med.setLastTakenDate(today);
 
             try {
-                double currentQty = Double.parseDouble(med.getQuantity());
-                double dosage = Double.parseDouble(med.getDosage());
+                String qtyStr = med.getQuantity() != null ? med.getQuantity().replaceAll("[^0-9.]", "") : "";
+                String dosStr = med.getDosage() != null ? med.getDosage().replaceAll("[^0-9.]", "") : "";
+
+                double currentQty = qtyStr.isEmpty() ? 0.0 : Double.parseDouble(qtyStr);
+                double dosage = dosStr.isEmpty() ? 1.0 : Double.parseDouble(dosStr);
+
                 if (currentQty >= dosage) {
                     double remaining = currentQty - dosage;
                     if (remaining == (long) remaining) {

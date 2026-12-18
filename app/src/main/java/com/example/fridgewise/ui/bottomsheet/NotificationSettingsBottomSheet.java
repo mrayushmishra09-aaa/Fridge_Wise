@@ -1,10 +1,14 @@
 package com.example.fridgewise.ui.bottomsheet;
 
+import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,6 +16,7 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.example.fridgewise.R;
 import com.example.fridgewise.data.PreferenceManager;
+import com.example.fridgewise.util.PermissionManager;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.slider.Slider;
@@ -32,6 +37,26 @@ public class NotificationSettingsBottomSheet extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         prefManager = new PreferenceManager(requireContext());
+
+        View cardExactAlarmWarning = view.findViewById(R.id.cardExactAlarmWarning);
+        View btnGrantExactAlarm = view.findViewById(R.id.btnGrantExactAlarm);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !PermissionManager.canScheduleExactAlarms(requireContext())) {
+            if (cardExactAlarmWarning != null) cardExactAlarmWarning.setVisibility(View.VISIBLE);
+            if (btnGrantExactAlarm != null) {
+                btnGrantExactAlarm.setOnClickListener(v -> {
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        intent.setData(android.net.Uri.parse("package:" + requireContext().getPackageName()));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(requireContext(), "Opening System Settings...", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        } else if (cardExactAlarmWarning != null) {
+            cardExactAlarmWarning.setVisibility(View.GONE);
+        }
 
         SwitchCompat swExpiry = view.findViewById(R.id.switchExpiryNotif);
         SwitchCompat swGrocery = view.findViewById(R.id.switchGroceryNotif);

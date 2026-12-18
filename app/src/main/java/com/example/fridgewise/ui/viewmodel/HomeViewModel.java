@@ -9,7 +9,6 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.example.fridgewise.BuildConfig;
 import com.example.fridgewise.data.AppDatabase;
 import com.example.fridgewise.data.GeminiManager;
 import com.example.fridgewise.data.PreferenceManager;
@@ -32,8 +31,10 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import com.example.fridgewise.util.AppExecutor;
+
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class HomeViewModel extends AndroidViewModel {
 
@@ -42,15 +43,16 @@ public class HomeViewModel extends AndroidViewModel {
     private final AppDatabase db;
     private final GeminiManager geminiManager;
     private final PreferenceManager prefManager;
-    private final Executor executor = Executors.newSingleThreadExecutor();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("d/M/yyyy", Locale.getDefault());
+    private final Executor executor = AppExecutor.newSingleThreadExecutor();
+    private final AtomicLong currentRefreshVersion = new AtomicLong(0);
+    private final SimpleDateFormat dateFormat = new SimpleDateFormat("d/M/yyyy", Locale.US);
     
     private List<FoodItem> currentActionableItems = new ArrayList<>();
 
     public HomeViewModel(@NonNull Application application) {
         super(application);
         db = AppDatabase.getInstance(application);
-        geminiManager = new GeminiManager(BuildConfig.GEMINI_API_KEY);
+        geminiManager = new GeminiManager(application);
         prefManager = new PreferenceManager(application);
         refreshDashboard();
     }
@@ -64,6 +66,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshDashboard() {
+        final long version = currentRefreshVersion.incrementAndGet();
         String userName = prefManager.getUserName();
         HomeUiState current = uiState.getValue();
         if (current == null) {
@@ -82,6 +85,7 @@ public class HomeViewModel extends AndroidViewModel {
         }
 
         executor.execute(() -> {
+            if (version != currentRefreshVersion.get()) return;
             ArrayList<AttentionItem> attentionItems = new ArrayList<>();
             ArrayList<FoodItem> lowStockItems = new ArrayList<>();
             ArrayList<FoodItem> expiringSoonItems = new ArrayList<>();
@@ -107,7 +111,7 @@ public class HomeViewModel extends AndroidViewModel {
                         if (expiry.before(today)) {
                             long diffDays = (today.getTime() - expiry.getTime()) / (24 * 60 * 60 * 1000);
                             if (diffDays <= 7) {
-                                AttentionItem ai = new AttentionItem(String.valueOf(item.getId()), item.getName(), "Expired", item.getCategory(), "Has expired!", "View", AttentionItem.Type.FOOD);
+                                AttentionItem ai = new AttentionItem(String.valueOf(item.getId()), item.getName(), "Expired", item.getCategory(), "Has expired!", "+ Add to Shopping", AttentionItem.Type.FOOD);
                                 ai.setPriorityScore(10 + (7 - (int)diffDays));
                                 ai.setTargetTimestamp(targetTs);
                                 ai.setImageResId(CategoryUtils.getCategoryIcon(item.getCategory()));
@@ -128,7 +132,7 @@ public class HomeViewModel extends AndroidViewModel {
                             expiringSoonItems.add(item);
                             long diff = (expiry.getTime() - today.getTime()) / (24 * 60 * 60 * 1000);
                             String badgeText = diff == 1 ? "Expires tomorrow" : "Expires in " + diff + " days";
-                            AttentionItem ai = new AttentionItem(String.valueOf(item.getId()), item.getName(), badgeText, item.getCategory(), "Use soon.", "View", AttentionItem.Type.FOOD);
+                            AttentionItem ai = new AttentionItem(String.valueOf(item.getName()), item.getName(), badgeText, item.getCategory(), "Use soon.", "View", AttentionItem.Type.FOOD);
                             ai.setPriorityScore(30);
                             ai.setTargetTimestamp(targetTs);
                             ai.setImageResId(CategoryUtils.getCategoryIcon(item.getCategory()));
@@ -151,7 +155,7 @@ public class HomeViewModel extends AndroidViewModel {
                 if (isTaken) takenMedsToday++;
                 
                 if (med.isReminderOn() && !isTaken) {
-                    AttentionItem ai = new AttentionItem(String.valueOf(med.getId()), med.getMedicineName(), med.getStartTime(), "Medicine", "Time for meds.", "View", AttentionItem.Type.MEDICINE);
+                    AttentionItem ai = new AttentionItem(String.valueOf(med.getId()), med.getMedicineName(), med.getStartTime(), "Medicine", "Time for meds.", "Take", AttentionItem.Type.MEDICINE);
                     ai.setPriorityScore(100);
                     ai.setTargetTimestamp(parseMedicineTimestamp(med.getStartTime()));
                     ai.setImageResId(med.getIconResId());
@@ -180,7 +184,7 @@ public class HomeViewModel extends AndroidViewModel {
                     description = "Task reminder.";
                 }
 
-                AttentionItem ai = new AttentionItem(String.valueOf(todo.getId()), todo.getTitle(), todo.getTime() != null ? todo.getTime() : "Today", "To-Do", description, "View", AttentionItem.Type.TODO);
+                AttentionItem ai = new AttentionItem(String.valueOf(todo.getId()), todo.getTitle(), todo.getTime() != null ? todo.getTime() : "Today", "To-Do", description, "Mark as Done", AttentionItem.Type.TODO);
                 ai.setPriorityScore(score);
                 long targetTs = parseTodoTimestamp(todo.getDate(), todo.getTime());
                 long creationTs = todo.getStatusChangeTime() > 0 ? todo.getStatusChangeTime() : System.currentTimeMillis();
@@ -253,7 +257,20 @@ public class HomeViewModel extends AndroidViewModel {
 
             int shoppingCount = db.shoppingDao().getAllItems().size();
 
-            attentionItems.sort((a, b) -> Long.compare(b.getPriorityScore(), a.getPriorityScore()));
+            java.util.Set<String> pinnedIds = prefManager.getPinnedAttentionIds();
+            for (AttentionItem ai : attentionItems) {
+                ai.setPinned(pinnedIds.contains(ai.getId()));
+            }
+
+            attentionItems.sort((a, b) -> {
+                if (a.isPinned() && !b.isPinned()) return -1;
+                if (!a.isPinned() && b.isPinned()) return 1;
+                return Long.compare(b.getPriorityScore(), a.getPriorityScore());
+            });
+
+            if (attentionItems.size() > 10) {
+                attentionItems = new ArrayList<>(attentionItems.subList(0, 10));
+            }
 
             List<FoodItem> combined = new ArrayList<>(lowStockItems);
             for (FoodItem fi : expiringSoonItems) { if (!combined.contains(fi)) combined.add(fi); }
@@ -267,11 +284,11 @@ public class HomeViewModel extends AndroidViewModel {
             final int fTodoCount = todos.size();
             final int fShoppingCount = shoppingCount;
 
-            fetchInsight(attentionItems, activities, hasActionable, fTotalMeds, fTakenMeds, fTodoCount, fShoppingCount);
+            fetchInsight(version, attentionItems, activities, hasActionable, fTotalMeds, fTakenMeds, fTodoCount, fShoppingCount);
         });
     }
 
-    private void fetchInsight(List<AttentionItem> attentionItems, List<ActivityRecord> activities, boolean hasActionable, 
+    private void fetchInsight(final long version, List<AttentionItem> attentionItems, List<ActivityRecord> activities, boolean hasActionable, 
                               int totalMeds, int takenMeds, int todoCount, int shoppingCount) {
         String userName = prefManager.getUserName();
         Calendar calNow = Calendar.getInstance();
@@ -288,10 +305,12 @@ public class HomeViewModel extends AndroidViewModel {
         geminiManager.getSmartInsight(data.toString(), new GeminiManager.InsightCallback() {
             @Override
             public void onInsightGenerated(String greeting, String title, String description) {
+                if (version != currentRefreshVersion.get()) return;
                 uiState.postValue(new HomeUiState(attentionItems, title, description, greeting, userName, activities, hasActionable, false));
             }
             @Override
             public void onError(Throwable t) {
+                if (version != currentRefreshVersion.get()) return;
                 uiState.postValue(new HomeUiState(attentionItems, "Fridge Insight", "Everything is looking good today!", fallbackGreeting, userName, activities, hasActionable, false));
             }
         });
@@ -436,7 +455,7 @@ public class HomeViewModel extends AndroidViewModel {
         String[] patterns = new String[] { "d/M/yyyy h:mm a", "d/M/yyyy hh:mm a", "d/M/yyyy HH:mm" };
         for (String pattern : patterns) {
             try {
-                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.getDefault());
+                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.US);
                 Date parsed = sdf.parse(combined);
                 if (parsed != null) return parsed.getTime();
             } catch (Exception ignored) { }
@@ -461,7 +480,7 @@ public class HomeViewModel extends AndroidViewModel {
 
         for (String pattern : patterns) {
             try {
-                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.getDefault());
+                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.US);
                 Date parsed = sdf.parse(combined);
                 if (parsed != null) {
                     return parsed.getTime();
@@ -472,7 +491,7 @@ public class HomeViewModel extends AndroidViewModel {
         String[] datePatterns = new String[] { "d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd" };
         for (String pattern : datePatterns) {
             try {
-                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.getDefault());
+                SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.US);
                 Date parsedDate = sdf.parse(trimmedDate);
                 if (parsedDate != null) {
                     Calendar cal = Calendar.getInstance();

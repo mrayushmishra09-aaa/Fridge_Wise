@@ -160,6 +160,13 @@ public class SetupPinDialog extends DialogFragment {
                         .setPositiveButton("Copy & Done", (d, w) -> {
                             android.content.ClipboardManager clipboard = (android.content.ClipboardManager) requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                             android.content.ClipData clip = android.content.ClipData.newPlainText("Recovery Key", recoveryKey);
+                            android.content.ClipDescription description = clip.getDescription();
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                if (description.getExtras() == null) {
+                                    description.setExtras(new android.os.PersistableBundle());
+                                }
+                                description.getExtras().putBoolean("android.content.clipdescription.EXTRA_IS_SENSITIVE", true);
+                            }
                             if (clipboard != null) clipboard.setPrimaryClip(clip);
                             Toast.makeText(requireContext(), "Recovery Key copied to clipboard!", Toast.LENGTH_SHORT).show();
                             if (callback != null) {

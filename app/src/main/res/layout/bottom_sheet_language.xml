@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:background="@color/divider_color" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Global Language"
+        android:textColor="@color/profile_text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Choose your preferred app language"
+        android:textColor="@color/profile_text_secondary"
+        android:textSize="14sp" />
+
+    <RadioGroup
+        android:id="@+id/rgLanguage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp">
+
+        <RadioButton
+            android:id="@+id/rbEnglish"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="English (US)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbSpanish"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Español (Spanish)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbFrench"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Français (French)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbGerman"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Deutsch (German)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbHindi"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="हिन्दी (Hindi)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbChinese"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="中文 (Chinese)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbJapanese"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="日本語 (Japanese)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+
+        <RadioButton
+            android:id="@+id/rbPortuguese"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="Português (Portuguese)"
+            android:textColor="@color/profile_text_primary"
+            android:buttonTint="@color/profile_accent_green" />
+    </RadioGroup>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnApplyLanguage"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="24dp"
+        android:text="Apply Language"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        app:cornerRadius="16dp"
+        app:strokeColor="@color/glass_outline"
+        app:strokeWidth="1dp"
+        android:backgroundTint="@color/settings_button_tint" />
+
+</LinearLayout>

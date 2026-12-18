@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -40,6 +41,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import android.widget.Toast;
+
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 import java.util.Locale;
@@ -48,6 +52,33 @@ import java.util.concurrent.TimeUnit;
 public class MainActivity extends AppCompatActivity {
 
     private static final int PERMISSION_REQUEST_CODE = 101;
+    private static final Map<Integer, Integer> DESTINATION_TAB_MAP = new HashMap<>();
+
+    static {
+        DESTINATION_TAB_MAP.put(R.id.nav_home, R.id.nav_home);
+        DESTINATION_TAB_MAP.put(R.id.globalSearchFragment, R.id.nav_home);
+
+        DESTINATION_TAB_MAP.put(R.id.nav_inventory, R.id.nav_home);
+        DESTINATION_TAB_MAP.put(R.id.addItemFragment, R.id.nav_home);
+
+        DESTINATION_TAB_MAP.put(R.id.nav_memory, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.med_section, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.todoListFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.shoppingListFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.documentListFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.createSpaceFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.addSpaceItemFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.customSpaceInventoryFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.personalChamberFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.chamberDetailFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.medicineAddFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.addTodoFragment, R.id.nav_memory);
+        DESTINATION_TAB_MAP.put(R.id.addDocumentFragment, R.id.nav_memory);
+
+        DESTINATION_TAB_MAP.put(R.id.nav_streak, R.id.nav_streak);
+        DESTINATION_TAB_MAP.put(R.id.nav_pfp, R.id.nav_pfp);
+        DESTINATION_TAB_MAP.put(R.id.nav_ai_connector, R.id.nav_pfp);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,19 +93,31 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (prefManager.isBiometricLockEnabled()) {
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_main);
+
+        View securityOverlay = findViewById(R.id.securityOverlay);
+
+        if (com.example.fridgewise.util.SecurityManager.getInstance(this).isBiometricEnabled()) {
             BiometricManager biometricManager = BiometricManager.from(this);
             if (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS) {
+                if (securityOverlay != null) {
+                    securityOverlay.setVisibility(View.VISIBLE);
+                }
                 Executor executor = ContextCompat.getMainExecutor(this);
                 BiometricPrompt biometricPrompt = new BiometricPrompt(this, executor, new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                         super.onAuthenticationSucceeded(result);
+                        if (securityOverlay != null) {
+                            securityOverlay.setVisibility(View.GONE);
+                        }
                     }
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                         super.onAuthenticationError(errorCode, errString);
                         Toast.makeText(MainActivity.this, "Authentication required", Toast.LENGTH_SHORT).show();
+                        finish();
                     }
                 });
 
@@ -88,9 +131,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
@@ -101,27 +141,8 @@ public class MainActivity extends AppCompatActivity {
 
             // Ensure sub-destinations map to their parent bottom nav tab
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-                int destId = destination.getId();
-                int tabMenuId = -1;
-
-                if (destId == R.id.nav_home || destId == R.id.globalSearchFragment) {
-                    tabMenuId = R.id.nav_home;
-                } else if (destId == R.id.nav_inventory || destId == R.id.addItemFragment) {
-                    tabMenuId = R.id.nav_inventory;
-                } else if (destId == R.id.nav_memory || destId == R.id.med_section
-                        || destId == R.id.todoListFragment || destId == R.id.shoppingListFragment
-                        || destId == R.id.documentListFragment || destId == R.id.createSpaceFragment
-                        || destId == R.id.addSpaceItemFragment || destId == R.id.customSpaceInventoryFragment
-                        || destId == R.id.medicineAddFragment || destId == R.id.addTodoFragment
-                        || destId == R.id.addDocumentFragment) {
-                    tabMenuId = R.id.nav_memory;
-                } else if (destId == R.id.nav_streak) {
-                    tabMenuId = R.id.nav_streak;
-                } else if (destId == R.id.nav_pfp) {
-                    tabMenuId = R.id.nav_pfp;
-                }
-
-                if (tabMenuId != -1) {
+                Integer tabMenuId = DESTINATION_TAB_MAP.get(destination.getId());
+                if (tabMenuId != null) {
                     MenuItem item = bottomNavigationView.getMenu().findItem(tabMenuId);
                     if (item != null && !item.isChecked()) {
                         item.setChecked(true);
@@ -153,8 +174,14 @@ public class MainActivity extends AppCompatActivity {
             handleIntent(getIntent());
         }
 
-        // fixed extra spacing for bottom navigation
+        // fixed extra spacing for bottom navigation and handle keyboard visibility
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            boolean isKeyboardVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) || insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > 0;
+
+            if (bottomNavigationView != null) {
+                bottomNavigationView.setVisibility(isKeyboardVisible ? View.GONE : View.VISIBLE);
+            }
+
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
 
             v.setPadding(
@@ -228,6 +255,10 @@ public class MainActivity extends AppCompatActivity {
         if (target == null) return;
 
         switch (target.toUpperCase(Locale.ROOT)) {
+            case "ATTENTION":
+            case "ALERTS":
+                navController.navigate(R.id.alertsFragment);
+                break;
             case "MEDICINE":
                 navController.navigate(R.id.med_section);
                 break;

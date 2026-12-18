@@ -112,6 +112,122 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Collapsible Step-by-Step Instructions Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardInstructions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_16"
+                app:cardBackgroundColor="@color/surface_card"
+                app:cardCornerRadius="@dimen/radius_large"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/divider_color"
+                app:strokeWidth="1dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_16">
+
+                    <!-- Header Toggle Row -->
+                    <RelativeLayout
+                        android:id="@+id/btnToggleInstructions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:layout_toStartOf="@id/ivChevronInstructions"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="📖 Setup Instructions &amp; Pairing Guide"
+                                style="@style/TextAppearance.App.TitleMedium"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Tap to expand setup steps for ChatGPT &amp; Claude"
+                                style="@style/TextAppearance.App.BodyMedium"
+                                android:textSize="12sp"
+                                android:textColor="@color/text_secondary" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/ivChevronInstructions"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:src="@drawable/outline_chevron_right_24"
+                            app:tint="@color/green_primary" />
+                    </RelativeLayout>
+
+                    <!-- Expandable Instructions Body -->
+                    <LinearLayout
+                        android:id="@+id/layoutInstructionsContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="12dp"
+                            android:background="@color/divider_color" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="1️⃣ Tap 'Generate Pairing Token' above to create a secure connection key."
+                            style="@style/TextAppearance.App.BodyMedium"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="2️⃣ Tap 'Copy MCP Endpoint URL' to copy the server address."
+                            style="@style/TextAppearance.App.BodyMedium"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="3️⃣ In ChatGPT / Claude / Gemini settings, add a Custom Action or MCP Plugin."
+                            style="@style/TextAppearance.App.BodyMedium"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="4️⃣ Paste the copied Endpoint URL and Pairing Token, then save."
+                            style="@style/TextAppearance.App.BodyMedium"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="5️⃣ Tap 'Test Custom Space CRUD' to confirm live synchronization!"
+                            style="@style/TextAppearance.App.BodyMedium"
+                            android:textColor="@color/green_primary"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Capabilities Section -->
             <TextView
                 android:layout_width="wrap_content"

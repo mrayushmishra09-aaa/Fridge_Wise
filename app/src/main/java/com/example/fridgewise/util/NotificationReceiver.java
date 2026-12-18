@@ -1,7 +1,5 @@
 package com.example.fridgewise.util;
 
-import com.example.fridgewise.R;
-
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -14,8 +12,6 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.work.Data;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
-
-import com.example.fridgewise.R;
 import com.example.fridgewise.data.AppDatabase;
 import com.example.fridgewise.data.NotificationActionWorker;
 import com.example.fridgewise.data.NotificationFollowUpWorker;
@@ -39,6 +35,19 @@ public class NotificationReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        PendingResult pendingResult = goAsync();
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
+            try {
+                processReceive(context, intent);
+            } catch (Exception e) {
+                Log.e("NotificationReceiver", "Error in async notification processing", e);
+            } finally {
+                pendingResult.finish();
+            }
+        });
+    }
+
+    private void processReceive(Context context, Intent intent) {
         String action = intent.getAction();
         int id = intent.getIntExtra("id", 0);
         String actionType = intent.getStringExtra("actionType");
@@ -157,7 +166,7 @@ public class NotificationReceiver extends BroadcastReceiver {
 
         // Deep linking content intent
         Intent mainIntent = new Intent(context, MainActivity.class);
-        mainIntent.putExtra("target_fragment", actionType);
+        mainIntent.putExtra("target_fragment", "ATTENTION");
         mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentPendingIntent = PendingIntent.getActivity(context, id, mainIntent, 
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -184,7 +193,9 @@ public class NotificationReceiver extends BroadcastReceiver {
         coordinator.schedule(actionType, actualItemId, title, message, snoozeTime, iconResId, groupKey);
 
         NotificationManagerCompat.from(context).cancel(id);
-        Toast.makeText(context, "Reminder snoozed for 30 minutes", Toast.LENGTH_SHORT).show();
+        new Handler(Looper.getMainLooper()).post(() -> 
+            Toast.makeText(context, "Reminder snoozed for 30 minutes", Toast.LENGTH_SHORT).show()
+        );
     }
 
     private boolean isQuietHours(Context context) {

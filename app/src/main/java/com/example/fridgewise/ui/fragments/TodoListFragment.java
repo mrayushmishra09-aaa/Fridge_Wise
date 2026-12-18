@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -57,7 +58,6 @@ public class TodoListFragment extends Fragment {
     private String currentTab = "Today";
     private TextView tvToday, tvUpcoming, tvCompleted, tvProgressStatus, tvBannerTitle, tvBannerSubtitle, tvTaskShowingNum, tvSelectionCount;
     private View tabIndicator, llEmptyState, selectionToolbar, headerLayout;
-    private CheckBox cbSelectAll;
     private LinearProgressIndicator progressIndicator;
     private FloatingActionButton fabAdd;
 
@@ -84,7 +84,6 @@ public class TodoListFragment extends Fragment {
         selectionToolbar = view.findViewById(R.id.selectionToolbar);
         headerLayout = view.findViewById(R.id.layoutStandardHeader);
         tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
-        cbSelectAll = view.findViewById(R.id.cbSelectAll);
 
         view.findViewById(R.id.btnCloseSelection).setOnClickListener(v -> exitSelectionMode());
         view.findViewById(R.id.btnBulkDelete).setOnClickListener(v -> bulkDelete());
@@ -93,10 +92,19 @@ public class TodoListFragment extends Fragment {
             btnBulkShare.setOnClickListener(v -> bulkShare());
         }
 
-        if (cbSelectAll != null) {
-            cbSelectAll.setOnClickListener(v -> {
-                if (cbSelectAll.isChecked()) adapter.selectAll();
-                else adapter.clearSelection();
+        ImageView btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                HapticUtils.performHaptic(v);
+                ViewAnimationUtils.animateCheck(v);
+                boolean selectAll = adapter.getSelectedItems().size() < currentFilteredTasks.size();
+                if (selectAll) {
+                    adapter.selectAll();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
+                } else {
+                    adapter.clearSelection();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
+                }
             });
         }
 
@@ -136,13 +144,10 @@ public class TodoListFragment extends Fragment {
             @Override
             public void onSelectionCountChanged(int count) {
                 if (tvSelectionCount != null) {
-                    if (count > 0 && count == currentFilteredTasks.size()) {
-                        tvSelectionCount.setText("All selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(true);
-                    } else {
-                        tvSelectionCount.setText(count + " selected");
-                        if (cbSelectAll != null) cbSelectAll.setChecked(false);
-                    }
+                    boolean isAll = count > 0 && count == currentFilteredTasks.size();
+                    tvSelectionCount.setText(isAll ? "All selected" : count + " selected");
+                    ImageView btnIcon = getView() != null ? getView().findViewById(R.id.btnSelectAllIcon) : null;
+                    if (btnIcon != null) btnIcon.setImageResource(isAll ? R.drawable.ic_select_all : R.drawable.ic_select_all_off);
                 }
             }
         });
@@ -461,19 +466,8 @@ public class TodoListFragment extends Fragment {
                 if (adapter != null && position != RecyclerView.NO_POSITION && position < adapter.getTodoItems().size()) {
                     TodoItem itemToDelete = adapter.getTodoItems().get(position);
                     
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Delete Task?")
-                            .setMessage("Are you sure you want to delete this task? This action cannot be undone.")
-                            .setPositiveButton("Delete Forever", (dialog, which) -> {
-                                deleteTask(itemToDelete);
-                            })
-                            .setNegativeButton("Cancel", (dialog, which) -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .setOnCancelListener(dialog -> {
-                                adapter.notifyItemChanged(position);
-                            })
-                            .show();
+                    deleteTask(itemToDelete);
+                    Toast.makeText(requireContext(), "Task deleted", Toast.LENGTH_SHORT).show();
                 }
             }
         }).attachToRecyclerView(rvTasks);
@@ -489,7 +483,6 @@ public class TodoListFragment extends Fragment {
         if (selectionToolbar != null) selectionToolbar.setVisibility(View.GONE);
         if (headerLayout != null) headerLayout.setVisibility(View.VISIBLE);
         if (adapter != null) adapter.clearSelection();
-        if (cbSelectAll != null) cbSelectAll.setChecked(false);
         if (fabAdd != null) fabAdd.show();
     }
 

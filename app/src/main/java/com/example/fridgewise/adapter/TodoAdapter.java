@@ -108,6 +108,8 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
         holder.cbTask.setVisibility(isSelectionMode ? View.GONE : View.VISIBLE);
         holder.cbTask.setOnCheckedChangeListener(null);
         holder.cbTask.setChecked(item.isCompleted());
+        // Binding can reuse a holder in either state; skip state animations during recycling.
+        holder.cbTask.jumpDrawablesToCurrentState();
         updateVisualState(holder, item.isCompleted());
 
         holder.cbTask.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -138,16 +140,27 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
             return false;
         });
         
-        // Change priority color based on level
-        if ("High".equalsIgnoreCase(item.getPriority())) {
+        // Change priority or completion tag color
+        if (item.isCompleted()) {
+            holder.tvPriority.setBackgroundResource(R.drawable.bg_tag_gray);
+            holder.tvPriority.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.tag_gray_text));
+            holder.tvPriority.setText("Completed");
+            holder.tvPriority.setVisibility(View.VISIBLE);
+        } else if ("High".equalsIgnoreCase(item.getPriority())) {
             holder.tvPriority.setBackgroundResource(R.drawable.bg_priority_high);
             holder.tvPriority.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.todo_priority_high_text));
+            holder.tvPriority.setText(item.getPriority());
+            holder.tvPriority.setVisibility(View.VISIBLE);
         } else if ("Medium".equalsIgnoreCase(item.getPriority())) {
             holder.tvPriority.setBackgroundResource(R.drawable.bg_priority_medium);
             holder.tvPriority.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.todo_priority_medium_text));
+            holder.tvPriority.setText(item.getPriority());
+            holder.tvPriority.setVisibility(View.VISIBLE);
         } else {
             holder.tvPriority.setBackgroundResource(R.drawable.bg_priority_low);
             holder.tvPriority.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.todo_priority_low_text));
+            holder.tvPriority.setText(item.getPriority());
+            holder.tvPriority.setVisibility(View.VISIBLE);
         }
 
         // Automatic Time Progress Bar calculation
@@ -239,12 +252,16 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
     private void updateVisualState(TodoViewHolder holder, boolean isCompleted) {
         if (isCompleted) {
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-            holder.itemView.setAlpha(0.6f);
-            holder.tvPriority.setVisibility(View.GONE);
+            holder.todoCard.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.card_green));
+            holder.todoCard.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_light));
+            holder.todoCard.setStrokeWidth(1);
+            holder.itemView.setAlpha(0.95f);
         } else {
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+            holder.todoCard.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.card_bg));
+            holder.todoCard.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.divider_color));
+            holder.todoCard.setStrokeWidth(1);
             holder.itemView.setAlpha(1.0f);
-            holder.tvPriority.setVisibility(View.VISIBLE);
         }
     }
 

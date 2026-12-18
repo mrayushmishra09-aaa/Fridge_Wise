@@ -26,7 +26,7 @@ import java.util.TimeZone;
 public class EditProfileBottomSheet extends BottomSheetDialogFragment {
 
     private ProfileViewModel viewModel;
-    private EditText etUsername, etDOB, etEmail, etPassword;
+    private EditText etUsername, etDOB, etEmail;
 
     @Nullable
     @Override
@@ -42,7 +42,6 @@ public class EditProfileBottomSheet extends BottomSheetDialogFragment {
         etUsername = view.findViewById(R.id.etEditUsername);
         etDOB = view.findViewById(R.id.etEditDOB);
         etEmail = view.findViewById(R.id.etEditEmail);
-        etPassword = view.findViewById(R.id.etEditPassword);
         MaterialButton btnDone = view.findViewById(R.id.btnSaveProfile);
 
         etDOB.setOnClickListener(v -> showDatePicker());
@@ -51,17 +50,14 @@ public class EditProfileBottomSheet extends BottomSheetDialogFragment {
         etUsername.setText(viewModel.getUserName().getValue());
         etDOB.setText(viewModel.getUserDOB().getValue());
         etEmail.setText(viewModel.getUserEmail().getValue());
-        etPassword.setText(viewModel.getUserPassword().getValue());
 
         btnDone.setOnClickListener(v -> {
             String username = etUsername.getText().toString().trim();
             String dob = etDOB.getText().toString().trim();
             String email = etEmail.getText().toString().trim();
-            String password = etPassword.getText().toString().trim();
 
-            if (validateFields(username, dob, email, password)) {
+            if (validateFields(username, dob, email)) {
                 viewModel.updateProfile(username, email, dob);
-                viewModel.updateCredentials(email, password);
                 Toast.makeText(getContext(), "Profile updated successfully!", Toast.LENGTH_SHORT).show();
                 dismiss();
             }
@@ -84,7 +80,7 @@ public class EditProfileBottomSheet extends BottomSheetDialogFragment {
         datePicker.show(getParentFragmentManager(), "DATE_PICKER");
     }
 
-    private boolean validateFields(String username, String dob, String email, String password) {
+    private boolean validateFields(String username, String dob, String email) {
         if (username.isEmpty()) {
             Toast.makeText(getContext(), "Please enter a username", Toast.LENGTH_SHORT).show();
             return false;
@@ -95,10 +91,6 @@ public class EditProfileBottomSheet extends BottomSheetDialogFragment {
         }
         if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             Toast.makeText(getContext(), "Please enter a valid email", Toast.LENGTH_SHORT).show();
-            return false;
-        }
-        if (password.isEmpty() || password.length() < 6) {
-            Toast.makeText(getContext(), "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
             return false;
         }
         return true;

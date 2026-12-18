@@ -151,7 +151,7 @@ public class UniversalInputParser {
     }
 
     private static void resolveDefaults(ParsedResult result) {
-        SimpleDateFormat sdfDate = new SimpleDateFormat("d/M/yyyy", Locale.getDefault());
+        SimpleDateFormat sdfDate = new SimpleDateFormat("d/M/yyyy", Locale.US);
         Calendar cal = Calendar.getInstance();
 
         // Handle Date Logic

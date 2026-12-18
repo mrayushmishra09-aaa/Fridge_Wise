@@ -61,6 +61,30 @@ public class FileUtil {
     private static String saveFile(Context context, Uri uri, String prefix) {
         if (uri == null || context == null) return "";
         try {
+            long fileSize = 0;
+            if ("content".equals(uri.getScheme())) {
+                try (Cursor cursor = context.getContentResolver().query(uri, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
+                        if (sizeIndex != -1) {
+                            fileSize = cursor.getLong(sizeIndex);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (fileSize == 0 && "file".equals(uri.getScheme()) && uri.getPath() != null) {
+                File f = new File(uri.getPath());
+                if (f.exists()) fileSize = f.length();
+            }
+
+            long MAX_FILE_SIZE = 25L * 1024 * 1024; // 25 MB limit
+            if (fileSize > MAX_FILE_SIZE) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context, "File is too large (max 25MB)", Toast.LENGTH_SHORT).show()
+                );
+                return "";
+            }
+
             String mimeType = getMimeType(context, uri);
             String extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
             if (extension == null) extension = "dat";
@@ -103,7 +127,20 @@ public class FileUtil {
             File file = new File(uri.getPath());
             if (!file.exists()) return;
 
-            Uri contentUri = FileProvider.getUriForFile(context, "com.example.fridgewise.fileprovider", file);
+            File canonicalFile = file.getCanonicalFile();
+            File filesDir = context.getFilesDir().getCanonicalFile();
+            File externalFilesDir = context.getExternalFilesDir(null);
+            File canonicalExternalDir = externalFilesDir != null ? externalFilesDir.getCanonicalFile() : null;
+
+            boolean isWithinFilesDir = canonicalFile.getPath().startsWith(filesDir.getPath());
+            boolean isWithinExternal = canonicalExternalDir != null && canonicalFile.getPath().startsWith(canonicalExternalDir.getPath());
+
+            if (!isWithinFilesDir && !isWithinExternal) {
+                Toast.makeText(context, "Access denied to file path", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Uri contentUri = FileProvider.getUriForFile(context, "com.example.fridgewise.fileprovider", canonicalFile);
             
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(contentUri, mimeType);

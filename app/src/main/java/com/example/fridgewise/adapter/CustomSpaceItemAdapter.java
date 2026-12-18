@@ -5,7 +5,9 @@ import com.example.fridgewise.model.CustomSpace;
 import com.example.fridgewise.model.CustomSpaceItem;
 import com.example.fridgewise.util.CategoryUtils;
 import com.example.fridgewise.util.FileUtil;
+import com.example.fridgewise.util.HapticUtils;
 import com.example.fridgewise.util.TimeProgressUtils;
+import com.example.fridgewise.util.ViewAnimationUtils;
 import com.google.android.material.card.MaterialCardView;
 
 import android.content.res.ColorStateList;
@@ -136,40 +138,14 @@ public class CustomSpaceItemAdapter extends RecyclerView.Adapter<RecyclerView.Vi
                 itemHolder.checkBox.setOnCheckedChangeListener(null);
                 itemHolder.checkBox.setChecked(item.isChecked());
                 
-                // Visual feedback for completion (Matching the Image Design)
-                if (item.isChecked()) {
-                    // Strike-through and Mute Title
-                    itemHolder.tvName.setPaintFlags(itemHolder.tvName.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-                    itemHolder.tvName.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.text_light));
-                    
-                    // Mute Notes
-                    itemHolder.tvNotes.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.text_light));
-                    
-                    // Show Completed Tag & Footer
-                    itemHolder.tagStatus.setVisibility(View.VISIBLE);
-                    itemHolder.tvCompletionFooter.setVisibility(View.VISIBLE);
-                    
-                    if (item.getCompletionTimestamp() != null) {
-                        SimpleDateFormat sdf = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault());
-                        String time = sdf.format(new Date(item.getCompletionTimestamp()));
-                        itemHolder.tvCompletionFooter.setText("Completed on " + time);
-                    }
-                    
-                    // Mute Card Background
-                    itemHolder.cardMain.setCardBackgroundColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.divider_color));
-                    itemHolder.cardMain.setAlpha(0.7f);
-                } else {
-                    itemHolder.tvName.setPaintFlags(itemHolder.tvName.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
-                    itemHolder.tvName.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.text_primary));
-                    itemHolder.tvNotes.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.text_secondary));
-                    
-                    itemHolder.tagStatus.setVisibility(View.GONE);
-                    itemHolder.tvCompletionFooter.setVisibility(View.GONE);
-                    itemHolder.cardMain.setCardBackgroundColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.bg_secondary));
-                    itemHolder.cardMain.setAlpha(1.0f);
-                }
+                applyItemCompletionVisuals(itemHolder, item, item.isChecked());
 
                 itemHolder.checkBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                    HapticUtils.performHaptic(buttonView);
+                    ViewAnimationUtils.animateCheck(buttonView);
+                    item.setChecked(isChecked);
+                    item.setCompletionTimestamp(isChecked ? System.currentTimeMillis() : null);
+                    applyItemCompletionVisuals(itemHolder, item, isChecked);
                     listener.onCheckChanged(item, isChecked);
                 });
             } else {
@@ -177,8 +153,9 @@ public class CustomSpaceItemAdapter extends RecyclerView.Adapter<RecyclerView.Vi
                 itemHolder.tagStatus.setVisibility(View.GONE);
                 itemHolder.tvCompletionFooter.setVisibility(View.GONE);
                 itemHolder.tvName.setPaintFlags(itemHolder.tvName.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
-                itemHolder.tvName.setTextColor(Color.BLACK);
-                itemHolder.cardMain.setCardBackgroundColor(Color.WHITE);
+                itemHolder.tvName.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.text_primary));
+                itemHolder.cardMain.setCardBackgroundColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.bg_secondary));
+                itemHolder.cardMain.setAlpha(1.0f);
             }
         }
         
@@ -223,13 +200,14 @@ public class CustomSpaceItemAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             
             long time = item.getReminderTimestamp();
             SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault());
-            itemHolder.tvTagReminder.setText(sdf.format(new Date(time)));
-
+            
             // Visual Cue: Overdue or Due Soon
             long now = System.currentTimeMillis();
             if (item.isChecked()) {
-                itemHolder.tagReminder.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.badge_purple_bg)));
-                itemHolder.tvTagReminder.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.badge_purple_text));
+                itemHolder.tagReminder.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.tag_gray_bg)));
+                itemHolder.tvTagReminder.setTextColor(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.tag_gray_text));
+                itemHolder.tvTagReminder.setTypeface(null, Typeface.NORMAL);
+                itemHolder.tvTagReminder.setText(sdf.format(new Date(time)));
             } else if (time < now) {
                 // Overdue - Red & Bold
                 itemHolder.tagReminder.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(itemHolder.itemView.getContext(), R.color.badge_red_bg)));
@@ -260,6 +238,14 @@ public class CustomSpaceItemAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             if (ivAttachment != null) {
                 ivAttachment.setImageResource(FileUtil.getIconForMimeType(item.getDocumentMimeType()));
             }
+            itemHolder.tagAttachment.setOnClickListener(v -> {
+                if (item.getDocumentUri() != null) {
+                    android.content.Intent intent = new android.content.Intent(v.getContext(), com.example.fridgewise.ui.activities.DocumentViewerActivity.class);
+                    intent.putExtra("imageUri", item.getDocumentUri());
+                    intent.putExtra("docName", item.getDocumentName());
+                    v.getContext().startActivity(intent);
+                }
+            });
         } else {
             itemHolder.tagAttachment.setVisibility(View.GONE);
         }
@@ -306,6 +292,45 @@ public class CustomSpaceItemAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         });
         itemHolder.btnDelete.setOnClickListener(v -> listener.onDeleteClick(item));
         itemHolder.btnEye.setOnClickListener(v -> listener.onEyeClick(item));
+    }
+
+    private void applyItemCompletionVisuals(ItemViewHolder holder, CustomSpaceItem item, boolean isChecked) {
+        if (isChecked) {
+            holder.tvName.setPaintFlags(holder.tvName.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+            holder.tvName.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
+            holder.tvNotes.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_muted));
+            
+            holder.tagStatus.setVisibility(View.VISIBLE);
+            holder.tvCompletionFooter.setVisibility(View.VISIBLE);
+            
+            long ts = item.getCompletionTimestamp() != null ? item.getCompletionTimestamp() : System.currentTimeMillis();
+            SimpleDateFormat sdf = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault());
+            holder.tvCompletionFooter.setText("✓ Completed on " + sdf.format(new Date(ts)));
+            
+            holder.cardMain.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.card_green));
+            holder.cardMain.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_light));
+            holder.cardMain.setStrokeWidth(1);
+            holder.cardMain.setAlpha(0.95f);
+        } else {
+            holder.tvName.setPaintFlags(holder.tvName.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+            holder.tvName.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
+            holder.tvNotes.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
+            
+            holder.tagStatus.setVisibility(View.GONE);
+            holder.tvCompletionFooter.setVisibility(View.GONE);
+            holder.cardMain.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.bg_secondary));
+            holder.cardMain.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.divider_color));
+            holder.cardMain.setStrokeWidth(1);
+            holder.cardMain.setAlpha(1.0f);
+        }
+        
+        boolean anyTagVisible = holder.tagQuantity.getVisibility() == View.VISIBLE ||
+                               holder.tagDate.getVisibility() == View.VISIBLE ||
+                               holder.tagReminder.getVisibility() == View.VISIBLE ||
+                               holder.tagNotesIcon.getVisibility() == View.VISIBLE ||
+                               holder.tagAttachment.getVisibility() == View.VISIBLE ||
+                               holder.tagStatus.getVisibility() == View.VISIBLE;
+        holder.tagsLayout.setVisibility(anyTagVisible ? View.VISIBLE : View.GONE);
     }
 
     @Override

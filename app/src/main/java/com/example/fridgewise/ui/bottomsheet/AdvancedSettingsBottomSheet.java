@@ -19,6 +19,7 @@ import com.example.fridgewise.data.PreferenceManager;
 import com.example.fridgewise.model.CustomSpace;
 import com.example.fridgewise.ui.dialog.SecurityAuthDialog;
 import com.example.fridgewise.ui.dialog.SetupPinDialog;
+import com.example.fridgewise.util.AppExecutor;
 import com.example.fridgewise.util.BackupManager;
 import com.example.fridgewise.util.SecurityManager;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -26,7 +27,6 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
 
 public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
 
@@ -39,7 +39,7 @@ public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
                 if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null) {
                     android.net.Uri uri = result.getData().getData();
                     if (uri != null) {
-                        Executors.newSingleThreadExecutor().execute(() -> {
+                        AppExecutor.newSingleThreadExecutor().execute(() -> {
                             boolean success = BackupManager.exportToUri(requireContext(), uri);
                             if (isAdded()) {
                                 requireActivity().runOnUiThread(() -> {
@@ -62,7 +62,7 @@ public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
                 if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null) {
                     android.net.Uri uri = result.getData().getData();
                     if (uri != null) {
-                        Executors.newSingleThreadExecutor().execute(() -> {
+                        AppExecutor.newSingleThreadExecutor().execute(() -> {
                             boolean success = BackupManager.restoreFromUri(requireContext(), uri);
                             if (isAdded()) {
                                 requireActivity().runOnUiThread(() -> {
@@ -192,6 +192,13 @@ public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
                             .setPositiveButton("Copy to Clipboard", (d, w) -> {
                                 android.content.ClipboardManager clipboard = (android.content.ClipboardManager) requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                                 android.content.ClipData clip = android.content.ClipData.newPlainText("Recovery Key", key);
+                                android.content.ClipDescription description = clip.getDescription();
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                    if (description.getExtras() == null) {
+                                        description.setExtras(new android.os.PersistableBundle());
+                                    }
+                                    description.getExtras().putBoolean("android.content.clipdescription.EXTRA_IS_SENSITIVE", true);
+                                }
                                 if (clipboard != null) clipboard.setPrimaryClip(clip);
                                 Toast.makeText(requireContext(), "Recovery Key copied!", Toast.LENGTH_SHORT).show();
                             })
@@ -227,7 +234,7 @@ public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
 
         btnManageHiddenSpaces.setOnClickListener(v -> {
             Runnable showHiddenDialog = () -> {
-                Executors.newSingleThreadExecutor().execute(() -> {
+                AppExecutor.newSingleThreadExecutor().execute(() -> {
                     AppDatabase db = AppDatabase.getInstance(requireContext());
                     List<CustomSpace> allSpaces = db.customSpaceDao().getAllSpacesSync();
                     List<CustomSpace> hiddenSpaces = new ArrayList<>();
@@ -254,7 +261,7 @@ public class AdvancedSettingsBottomSheet extends BottomSheetDialogFragment {
                                                     .setMessage("Would you like to unhide this space?")
                                                     .setPositiveButton("Unhide 👁", (d, w) -> {
                                                         selected.setHidden(false);
-                                                        Executors.newSingleThreadExecutor().execute(() -> {
+                                                        AppExecutor.newSingleThreadExecutor().execute(() -> {
                                                             db.customSpaceDao().updateSpace(selected);
                                                             requireActivity().runOnUiThread(() -> Toast.makeText(requireContext(), "Space unhidden!", Toast.LENGTH_SHORT).show());
                                                         });

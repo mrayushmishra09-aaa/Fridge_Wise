@@ -54,15 +54,9 @@ public class CreateSpaceFragment extends Fragment {
     private int selectedColor = Color.parseColor("#2D6A4F"); // Default Green
     private String customImageUri = null;
     private CustomSpace editingSpace = null;
+    private int parentChamberId = 0;
 
-    private final int[] availableIcons = {
-        R.drawable.v02_img_icons_household,
-        R.drawable.v02_img_icons_pet,
-        R.drawable.v02_img_icons_doccc,
-        R.drawable.v02_img_icons_shopping,
-        R.drawable.v02_img_icons_to_do,
-        R.drawable.v02_img_icons_medicne
-    };
+
 
     private final String[] availableColors = {
         "#2D6A4F", // Green
@@ -89,8 +83,13 @@ public class CreateSpaceFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_create_space, container, false);
 
-        if (getArguments() != null && getArguments().containsKey("custom_space")) {
-            editingSpace = (CustomSpace) getArguments().getSerializable("custom_space");
+        if (getArguments() != null) {
+            if (getArguments().containsKey("custom_space")) {
+                editingSpace = (CustomSpace) getArguments().getSerializable("custom_space");
+            }
+            if (getArguments().containsKey("chamber_id")) {
+                parentChamberId = getArguments().getInt("chamber_id", 0);
+            }
         }
 
         initializeViews(view);
@@ -100,6 +99,7 @@ public class CreateSpaceFragment extends Fragment {
         setupCharacterCounters();
         setupAdvancedToggle(view);
         setupProtectionSwitches();
+        setupScrollBehavior(view);
 
         if (editingSpace != null) {
             populateEditingData(view);
@@ -224,6 +224,12 @@ public class CreateSpaceFragment extends Fragment {
                 break;
             case "barcode":
                 hasBarcode = !hasBarcode;
+                if (hasBarcode) {
+                    hasQuantity = true;
+                    hasNotes = true;
+                    updateButtonState(btnOptQuantity, true);
+                    updateButtonState(btnOptNotes, true);
+                }
                 updateButtonState(btnOptBarcode, hasBarcode);
                 break;
             case "quickInput":
@@ -282,42 +288,117 @@ public class CreateSpaceFragment extends Fragment {
 
     private void setupIconPicker(View view) {
         LinearLayout iconPicker = view.findViewById(R.id.iconPickerLayout);
-        for (int iconRes : availableIcons) {
+        if (iconPicker == null) return;
+        iconPicker.removeAllViews();
+
+        java.util.List<com.example.fridgewise.util.IconRegistry.IconItem> featuredIcons = com.example.fridgewise.util.IconRegistry.getFeaturedIcons();
+        for (com.example.fridgewise.util.IconRegistry.IconItem item : featuredIcons) {
             ImageView iv = new ImageView(getContext());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(100, 100);
-            lp.setMargins(0, 0, 24, 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(110, 110);
+            lp.setMargins(0, 0, 20, 0);
             iv.setLayoutParams(lp);
-            iv.setPadding(20, 20, 20, 20);
-            iv.setImageResource(iconRes);
-            iv.setBackgroundResource(R.drawable.bg_circle_light_gray);
+            iv.setPadding(22, 22, 22, 22);
+            iv.setImageResource(item.getResId());
+            
+            int defaultTint = Color.parseColor(item.getDefaultColorHex());
+            iv.setImageTintList(ColorStateList.valueOf(defaultTint));
+
+            boolean isSelected = (item.getResId() == selectedIconRes);
+            iv.setBackgroundResource(isSelected ? R.drawable.bg_icon_tile_selected : R.drawable.bg_icon_tile);
+            iv.setScaleX(isSelected ? 1.1f : 1.0f);
+            iv.setScaleY(isSelected ? 1.1f : 1.0f);
+
             iv.setOnClickListener(v -> {
-                selectedIconRes = iconRes;
-                ivSelectedIcon.setImageResource(iconRes);
+                selectedIconRes = item.getResId();
+                selectedColor = defaultTint;
+                ivSelectedIcon.setImageResource(item.getResId());
                 ivSelectedIcon.setImageTintList(ColorStateList.valueOf(selectedColor));
                 customImageUri = null;
                 ivCustomPhoto.setVisibility(View.GONE);
+                setupIconPicker(view);
             });
             iconPicker.addView(iv);
+        }
+
+        // Add "More Icons" tile
+        ImageView ivMore = new ImageView(getContext());
+        LinearLayout.LayoutParams lpMore = new LinearLayout.LayoutParams(110, 110);
+        lpMore.setMargins(0, 0, 20, 0);
+        ivMore.setLayoutParams(lpMore);
+        ivMore.setPadding(22, 22, 22, 22);
+        ivMore.setImageResource(R.drawable.ic_add);
+        ivMore.setImageTintList(ColorStateList.valueOf(Color.parseColor("#555555")));
+        ivMore.setBackgroundResource(R.drawable.bg_icon_tile);
+
+        ivMore.setOnClickListener(v -> {
+            com.example.fridgewise.ui.bottomsheet.IconPickerBottomSheet sheet = com.example.fridgewise.ui.bottomsheet.IconPickerBottomSheet.newInstance(selectedIconRes, selectedItem -> {
+                selectedIconRes = selectedItem.getResId();
+                selectedColor = Color.parseColor(selectedItem.getDefaultColorHex());
+                ivSelectedIcon.setImageResource(selectedItem.getResId());
+                ivSelectedIcon.setImageTintList(ColorStateList.valueOf(selectedColor));
+                customImageUri = null;
+                ivCustomPhoto.setVisibility(View.GONE);
+                setupIconPicker(view);
+            });
+            sheet.show(getChildFragmentManager(), "icon_picker_sheet");
+        });
+        iconPicker.addView(ivMore);
+    }
+
+    private void setupScrollBehavior(View view) {
+        android.widget.ScrollView scrollView = view.findViewById(R.id.scrollView);
+        View btnCreateSpace = view.findViewById(R.id.btnCreateSpace);
+
+        if (scrollView != null && btnCreateSpace != null) {
+            scrollView.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                int dy = scrollY - oldScrollY;
+                if (dy > 12 && btnCreateSpace.getTranslationY() == 0f) {
+                    btnCreateSpace.animate()
+                            .translationY(btnCreateSpace.getHeight() + 100)
+                            .setDuration(250)
+                            .start();
+                } else if (dy < -12 && btnCreateSpace.getTranslationY() != 0f) {
+                    btnCreateSpace.animate()
+                            .translationY(0f)
+                            .setDuration(200)
+                            .start();
+                }
+            });
         }
     }
 
     private void setupColorPicker(View view) {
         LinearLayout colorPicker = view.findViewById(R.id.colorPickerLayout);
+        if (colorPicker == null) return;
+        colorPicker.removeAllViews();
+
         for (String colorStr : availableColors) {
             int color = Color.parseColor(colorStr);
             View colorDot = new View(getContext());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(80, 80);
+            boolean isSelected = (color == selectedColor);
+            
+            int size = isSelected ? 90 : 80;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
             lp.setMargins(0, 0, 24, 0);
             colorDot.setLayoutParams(lp);
             
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(color);
+            if (isSelected) {
+                dot.setStroke(8, Color.WHITE);
+            }
             colorDot.setBackground(dot);
+            colorDot.setElevation(isSelected ? 8f : 2f);
             
             colorDot.setOnClickListener(v -> {
                 selectedColor = color;
                 ivSelectedIcon.setImageTintList(ColorStateList.valueOf(selectedColor));
+                MaterialCardView spaceImageCard = view.findViewById(R.id.spaceImageCard);
+                if (spaceImageCard != null) {
+                    spaceImageCard.setStrokeColor(selectedColor);
+                }
+                setupColorPicker(view);
             });
             colorPicker.addView(colorDot);
         }
@@ -410,6 +491,8 @@ public class CreateSpaceFragment extends Fragment {
             if (editingSpace == null) {
                 CustomSpace space = new CustomSpace(name, selectedIconRes, customImageUri);
                 space.setColorCode(selectedColor);
+                space.setChamber(false);
+                space.setChamberId(parentChamberId);
                 space.setHasCheckbox(hasCheckbox);
                 space.setHasReminder(hasReminder);
                 space.setHasNotes(hasNotes);
@@ -462,35 +545,40 @@ public class CreateSpaceFragment extends Fragment {
     }
 
     private void setupQuickTemplates(View view) {
+        View chipDocs = view.findViewById(R.id.chipTemplateDocs);
+        View chipProvisions = view.findViewById(R.id.chipTemplateProvisions);
+        View chipHealth = view.findViewById(R.id.chipTemplateHealth);
         View chipStudy = view.findViewById(R.id.chipTemplateStudy);
         View chipDorm = view.findViewById(R.id.chipTemplateDorm);
-        View chipHealth = view.findViewById(R.id.chipTemplateHealth);
-        View chipTravel = view.findViewById(R.id.chipTemplateTravel);
-        View chipProvisions = view.findViewById(R.id.chipTemplateProvisions);
 
-        if (chipStudy != null) {
-            chipStudy.setOnClickListener(v -> applyTemplate("Study & Exams", R.drawable.v02_img_icons_doccc, "#7B61FF", true, true, true, false, true, true, false));
-        }
-        if (chipDorm != null) {
-            chipDorm.setOnClickListener(v -> applyTemplate("Dorm & Tech", R.drawable.v02_img_icons_household, "#4A90E2", false, false, true, true, true, true, false));
-        }
-        if (chipHealth != null) {
-            chipHealth.setOnClickListener(v -> applyTemplate("Health & Habits", R.drawable.v02_img_icons_medicne, "#FF6B6B", true, true, true, false, false, false, true));
-        }
-        if (chipTravel != null) {
-            chipTravel.setOnClickListener(v -> applyTemplate("Travel Packing", R.drawable.v02_img_icons_shopping, "#FFB347", true, false, true, true, false, false, false));
+        if (chipDocs != null) {
+            chipDocs.setOnClickListener(v -> applyTemplate("Document Vault", R.drawable.v02_img_icons_doccc, "#1565C0", false, false, true, false, true, true, false, false));
         }
         if (chipProvisions != null) {
-            chipProvisions.setOnClickListener(v -> applyTemplate("Provisions", R.drawable.v02_img_icons_household, "#2D6A4F", false, true, true, true, true, false, false));
+            chipProvisions.setOnClickListener(v -> applyTemplate("Pantry & Provisions", R.drawable.ic_quick_fridge, "#2E7D32", false, false, true, true, true, false, false, true));
+        }
+        if (chipHealth != null) {
+            chipHealth.setOnClickListener(v -> applyTemplate("Health & RX", R.drawable.ic_quick_medicine, "#D32F2F", false, true, true, true, true, false, false, false));
+        }
+        if (chipStudy != null) {
+            chipStudy.setOnClickListener(v -> applyTemplate("Study & Work", R.drawable.ic_brain_memory, "#7C4DFF", true, true, true, false, true, false, true, false));
+        }
+        if (chipDorm != null) {
+            chipDorm.setOnClickListener(v -> applyTemplate("Home & Dorm Assets", R.drawable.ic_box, "#E65100", false, false, true, true, false, false, false, true));
         }
     }
 
-    private void applyTemplate(String name, int iconRes, String colorHex, boolean chk, boolean rem, boolean notes, boolean qty, boolean date, boolean attach, boolean streak) {
+    private void applyTemplate(String name, int iconRes, String colorHex, boolean chk, boolean rem, boolean notes, boolean qty, boolean date, boolean attach, boolean streak, boolean barcode) {
         etName.setText(name);
         selectedIconRes = iconRes;
         selectedColor = Color.parseColor(colorHex);
         if (ivSelectedIcon != null) {
             ivSelectedIcon.setImageResource(iconRes);
+            ivSelectedIcon.setImageTintList(ColorStateList.valueOf(selectedColor));
+        }
+        MaterialCardView spaceImageCard = getView() != null ? getView().findViewById(R.id.spaceImageCard) : null;
+        if (spaceImageCard != null) {
+            spaceImageCard.setStrokeColor(selectedColor);
         }
         
         hasCheckbox = chk; updateButtonState(btnOptCheckbox, chk);
@@ -500,6 +588,7 @@ public class CreateSpaceFragment extends Fragment {
         hasDate = date; updateButtonState(btnOptDate, date);
         hasAttachments = attach; updateButtonState(btnOptAttachments, attach);
         isStreakEnabled = streak; updateButtonState(btnOptStreak, streak);
+        hasBarcode = barcode; updateButtonState(btnOptBarcode, barcode);
         
         Toast.makeText(getContext(), name + " template applied!", Toast.LENGTH_SHORT).show();
     }

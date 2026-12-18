@@ -14,9 +14,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ReminderCoordinator {
-    private static final String TAG = "ReminderCoordinator";
-    private static final int NOTIFICATION_BUDGET_PER_HOUR = 5;
-    
     private final Context context;
     private final ExecutorService executor;
 
@@ -114,10 +111,12 @@ public class ReminderCoordinator {
     }
 
     private int generateNotificationId(String type, int itemId) {
-        if ("MEDICINE".equals(type)) return 10000 + itemId;
-        if ("TODO".equals(type)) return 20000 + itemId;
-        if ("FOOD".equals(type)) return 30000 + itemId;
-        if ("CUSTOM".equals(type)) return 40000 + itemId;
-        return 50000 + itemId;
+        int base;
+        if ("MEDICINE".equals(type)) base = 100000;
+        else if ("TODO".equals(type)) base = 300000;
+        else if ("FOOD".equals(type)) base = 500000;
+        else if ("CUSTOM".equals(type) || "SPACE".equals(type)) base = 700000;
+        else base = 900000;
+        return base + (Math.abs(itemId) % 200000);
     }
 }

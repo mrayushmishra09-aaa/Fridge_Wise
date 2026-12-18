@@ -1,13 +1,14 @@
 package com.example.fridgewise.model;
 
 import androidx.room.Entity;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import java.io.Serializable;
 
 /**
  * Entity class representing a To-Do item in the Room database.
  */
-@Entity(tableName = "todo_items")
+@Entity(tableName = "todo_items", indices = {@Index("isCompleted")})
 public class TodoItem implements Serializable {
 
 

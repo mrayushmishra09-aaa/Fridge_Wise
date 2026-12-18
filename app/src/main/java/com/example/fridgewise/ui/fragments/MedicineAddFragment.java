@@ -96,6 +96,9 @@ public class MedicineAddFragment extends Fragment {
 
         if (getArguments() != null) {
             existingMedicine = (MedicineEntity) getArguments().getSerializable(ARG_MEDICINE);
+            if (existingMedicine == null) {
+                existingMedicine = (MedicineEntity) getArguments().getSerializable("medicine");
+            }
         }
 
         ImageView backbtn = view.findViewById(R.id.backBtn);
@@ -263,7 +266,7 @@ public class MedicineAddFragment extends Fragment {
 
         Context context = getContext();
         if (context == null) return;
-        new Thread(() -> {
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(context);
             if (existingMedicine != null) {
                 db.medicineDao().update(med);
@@ -290,13 +293,13 @@ public class MedicineAddFragment extends Fragment {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void scheduleMedicineNotification(Context context, MedicineEntity med) {
         try {
             String dateTimeStr = med.getStartDate() + " " + med.getStartTime();
-            SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy hh:mm a", Locale.getDefault());
+            SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy hh:mm a", Locale.US);
             Date date = sdf.parse(dateTimeStr);
             if (date != null) {
                 long timeInMillis = date.getTime();

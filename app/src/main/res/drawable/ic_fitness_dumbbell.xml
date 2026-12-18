@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Head -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M15.5,2.5a2,2 0,1 1,0 4a2,2 0,1 1,0,-4z" />
+
+    <!-- Body: torso, arms, legs -->
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M14,8.5L11,14
+                          M13.5,9.5L17.5,11.5L19.5,9.5
+                          M13.5,9.5L9.5,10L8,12.5
+                          M11,14L15,16.5L14.5,21
+                          M11,14L8.5,17.5L4.5,18" />
+</vector>

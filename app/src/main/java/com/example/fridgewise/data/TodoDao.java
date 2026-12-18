@@ -43,4 +43,7 @@ public interface TodoDao {
 
     @Query("SELECT * FROM todo_items WHERE id = :id")
     TodoItem getTodoById(int id);
+
+    @Query("DELETE FROM todo_items")
+    void deleteAll();
 }

@@ -27,6 +27,7 @@ import com.example.fridgewise.model.CustomSpace;
 import com.example.fridgewise.model.TodoItem;
 import com.example.fridgewise.ui.bottomsheet.StreakPreferencesBottomSheet;
 import com.example.fridgewise.util.NotificationHelper;
+import com.example.fridgewise.util.ViewAnimationUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -579,7 +580,10 @@ public class StreakFragment extends Fragment {
             }
 
             holder.itemView.setOnClickListener(v -> listener.onTaskClick(task));
-            holder.ivCheck.setOnClickListener(v -> listener.onTaskClick(task));
+            holder.ivCheck.setOnClickListener(v -> {
+                ViewAnimationUtils.animateCheck(v);
+                listener.onTaskClick(task);
+            });
         }
 
         @Override

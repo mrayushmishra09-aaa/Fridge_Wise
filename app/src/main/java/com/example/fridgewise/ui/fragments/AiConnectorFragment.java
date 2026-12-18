@@ -65,5 +65,22 @@ public class AiConnectorFragment extends Fragment {
                 Toast.makeText(getContext(), "AI Custom Space CRUD & Card Gen Tested!", Toast.LENGTH_SHORT).show();
             });
         }
+
+        View cardInstructions = view.findViewById(R.id.cardInstructions);
+        View layoutInstructionsContent = view.findViewById(R.id.layoutInstructionsContent);
+        View ivChevronInstructions = view.findViewById(R.id.ivChevronInstructions);
+
+        if (cardInstructions != null && layoutInstructionsContent != null) {
+            cardInstructions.setOnClickListener(v -> {
+                androidx.transition.TransitionManager.beginDelayedTransition((ViewGroup) view);
+                if (layoutInstructionsContent.getVisibility() == View.VISIBLE) {
+                    layoutInstructionsContent.setVisibility(View.GONE);
+                    if (ivChevronInstructions != null) ivChevronInstructions.setRotation(0);
+                } else {
+                    layoutInstructionsContent.setVisibility(View.VISIBLE);
+                    if (ivChevronInstructions != null) ivChevronInstructions.setRotation(90);
+                }
+            });
+        }
     }
 }

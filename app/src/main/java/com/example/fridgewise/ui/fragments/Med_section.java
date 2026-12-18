@@ -9,13 +9,13 @@ import com.example.fridgewise.ui.viewmodel.*;
 import com.example.fridgewise.ui.activities.*;
 import com.example.fridgewise.ui.bottomsheet.*;
 
-import com.example.fridgewise.R;
-
+import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
 
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
 import android.view.LayoutInflater;
@@ -25,8 +25,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.navigation.Navigation;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -34,63 +36,23 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link Med_section#newInstance} factory method to
- * create an instance of this fragment.
- */
 public class Med_section extends Fragment {
 
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
-
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
     private MedicineAdapter adaptor;
     private List<MedicineEntity> medicineList = new ArrayList<>();
-    private TextView tvProgressDoses;
+    private TextView tvProgressDoses, tvSelectionCount;
     private LinearProgressIndicator progressDoses;
-    private View llEmptyState;
+    private View llEmptyState, selectionToolbar, layoutStandardHeader;
     private RecyclerView rvMedicine;
+    private FloatingActionButton btnAddMedicine;
 
     public Med_section() {
         // Required empty public constructor
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment Med_section.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static Med_section newInstance(String param1, String param2) {
-        Med_section fragment = new Med_section();
-        Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
-        fragment.setArguments(args);
-        return fragment;
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
-        }
-    }
-
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_med_section, container, false);
 
         ImageView backBtn = view.findViewById(R.id.backBtn_medsec);
@@ -98,8 +60,8 @@ public class Med_section extends Fragment {
             Navigation.findNavController(v).popBackStack();
         });
 
-        View btnAddMedicine = view.findViewById(R.id.btnAddMedicine);
-        btnAddMedicine.setOnClickListener( v->{
+        btnAddMedicine = view.findViewById(R.id.btnAddMedicine);
+        btnAddMedicine.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.medicineAddFragment);
         });
 
@@ -109,9 +71,24 @@ public class Med_section extends Fragment {
             bottomSheet.show(getChildFragmentManager(), "AboutMedicineBottomSheet");
         });
 
+        // Selection Toolbar Setup
+        selectionToolbar = view.findViewById(R.id.selectionToolbar);
+        layoutStandardHeader = view.findViewById(R.id.layoutStandardHeader);
+        tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
+
+        view.findViewById(R.id.btnCloseSelection).setOnClickListener(v -> exitSelectionMode());
+        view.findViewById(R.id.btnBulkDelete).setOnClickListener(v -> bulkDelete());
+        View btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                if (adaptor != null) adaptor.selectAll();
+            });
+        }
+
         rvMedicine = view.findViewById(R.id.rvMedicine);
         llEmptyState = view.findViewById(R.id.ll_med_empty_state);
         rvMedicine.setLayoutManager(new LinearLayoutManager(requireContext()));
+
         adaptor = new MedicineAdapter(medicineList, new MedicineAdapter.OnMedicineClickListener() {
             @Override
             public void onReminderToggle(MedicineEntity medicine, boolean isChecked) {
@@ -127,7 +104,7 @@ public class Med_section extends Fragment {
             @Override
             public void onEditClick(MedicineEntity medicine) {
                 Bundle args = new Bundle();
-                args.putSerializable("medicine", medicine);
+                args.putSerializable(MedicineAddFragment.ARG_MEDICINE, medicine);
                 Navigation.findNavController(view).navigate(R.id.medicineAddFragment, args);
             }
 
@@ -135,8 +112,23 @@ public class Med_section extends Fragment {
             public void onDeleteClick(MedicineEntity medicine) {
                 deleteMedicine(medicine);
             }
+
+            @Override
+            public void onSelectionModeChanged(boolean isSelectionMode) {
+                if (isSelectionMode) enterSelectionMode();
+                else exitSelectionMode();
+            }
+
+            @Override
+            public void onSelectionCountChanged(int count) {
+                if (tvSelectionCount != null) {
+                    tvSelectionCount.setText(count + " selected");
+                }
+            }
         });
         rvMedicine.setAdapter(adaptor);
+
+        setupSwipeToDelete();
 
         tvProgressDoses = view.findViewById(R.id.tvProgressDoses);
         progressDoses = view.findViewById(R.id.progressDoses);
@@ -144,6 +136,63 @@ public class Med_section extends Fragment {
         loadMedicines();
 
         return view;
+    }
+
+    private void setupSwipeToDelete() {
+        new ItemTouchHelper(new SwipeToDeleteCallback(requireContext()) {
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int position = viewHolder.getBindingAdapterPosition();
+                if (adaptor != null && position != RecyclerView.NO_POSITION && position < medicineList.size()) {
+                    MedicineEntity itemToDelete = medicineList.get(position);
+                    deleteMedicine(itemToDelete);
+                    Toast.makeText(requireContext(), "Medicine deleted", Toast.LENGTH_SHORT).show();
+                }
+            }
+        }).attachToRecyclerView(rvMedicine);
+    }
+
+    private void enterSelectionMode() {
+        if (selectionToolbar != null) selectionToolbar.setVisibility(View.VISIBLE);
+        if (layoutStandardHeader != null) layoutStandardHeader.setVisibility(View.GONE);
+        if (btnAddMedicine != null) btnAddMedicine.hide();
+    }
+
+    private void exitSelectionMode() {
+        if (selectionToolbar != null) selectionToolbar.setVisibility(View.GONE);
+        if (layoutStandardHeader != null) layoutStandardHeader.setVisibility(View.VISIBLE);
+        if (adaptor != null) adaptor.clearSelection();
+        if (btnAddMedicine != null) btnAddMedicine.show();
+    }
+
+    private void bulkDelete() {
+        List<MedicineEntity> selectedItems = adaptor.getSelectedMedicines();
+        if (selectedItems.isEmpty()) return;
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete " + selectedItems.size() + " medicines?")
+                .setMessage("This action cannot be undone.")
+                .setPositiveButton("Delete Forever", (dialog, which) -> {
+                    new Thread(() -> {
+                        Context context = requireContext();
+                        for (MedicineEntity medicine : selectedItems) {
+                            AppDatabase.getInstance(context).medicineDao().delete(medicine);
+
+                            // Cancel scheduled alarm
+                            int notificationId = NotificationHelper.generateId("MEDICINE", medicine.getId());
+                            NotificationHelper.cancelNotification(context, notificationId);
+                        }
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                Toast.makeText(getContext(), "Medicines deleted", Toast.LENGTH_SHORT).show();
+                                exitSelectionMode();
+                                loadMedicines();
+                            });
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void logDose(MedicineEntity medicine) {
@@ -226,7 +275,7 @@ public class Med_section extends Fragment {
                 getActivity().runOnUiThread(() -> {
                     medicineList.clear();
                     medicineList.addAll(list);
-                    adaptor.notifyDataSetChanged();
+                    adaptor.updateList(medicineList);
                     updateProgress();
                     
                     if (llEmptyState != null && rvMedicine != null) {

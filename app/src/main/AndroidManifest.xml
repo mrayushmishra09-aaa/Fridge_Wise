@@ -54,7 +54,6 @@
             android:theme="@style/Theme.FridgeWise" />
 
         <receiver android:name=".util.NotificationReceiver" android:exported="false" />
-        <receiver android:name=".util.ReminderReceiver" android:exported="false" />
         <receiver android:name=".util.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

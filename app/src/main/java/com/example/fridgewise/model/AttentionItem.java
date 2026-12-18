@@ -18,6 +18,7 @@ public class AttentionItem {
     private long priorityScore;
     private long targetTimestamp;
     private long creationTimestamp;
+    private boolean isPinned;
 
     public AttentionItem(String id, String name, String badgeText, String location, String hint, String actionText, Type type) {
         this.id = id;
@@ -55,4 +56,6 @@ public class AttentionItem {
     public void setTargetTimestamp(long targetTimestamp) { this.targetTimestamp = targetTimestamp; }
     public long getCreationTimestamp() { return creationTimestamp; }
     public void setCreationTimestamp(long creationTimestamp) { this.creationTimestamp = creationTimestamp; }
+    public boolean isPinned() { return isPinned; }
+    public void setPinned(boolean pinned) { isPinned = pinned; }
 }

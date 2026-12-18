@@ -3,6 +3,7 @@ package com.example.fridgewise.adapter;
 import com.example.fridgewise.R;
 import com.example.fridgewise.model.ShoppingItem;
 import com.example.fridgewise.util.HapticUtils;
+import com.example.fridgewise.util.ViewAnimationUtils;
 
 import android.graphics.Paint;
 import android.view.LayoutInflater;
@@ -101,6 +102,7 @@ public class ShoppingAdapter extends RecyclerView.Adapter<ShoppingAdapter.Shoppi
 
         holder.cbCompleted.setOnCheckedChangeListener((buttonView, isChecked) -> {
             HapticUtils.performHaptic(buttonView);
+            ViewAnimationUtils.animateCheck(buttonView);
             item.setCompleted(isChecked);
             updateVisualState(holder, isChecked);
             if (listener != null) {

@@ -23,4 +23,7 @@ public interface MedicineDao {
     @Query("SELECT * FROM medicine_table WHERE id = :id")
     MedicineEntity getMedicineById(int id);
 
+    @Query("DELETE FROM medicine_table")
+    void deleteAll();
+
 }

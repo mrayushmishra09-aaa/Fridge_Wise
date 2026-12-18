@@ -73,15 +73,19 @@
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_dark" />
 
-            <CheckBox
-                android:id="@+id/cbSelectAll"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+            <ImageView
+                android:id="@+id/btnSelectAllIcon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_centerVertical="true"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="12dp"
                 android:layout_toEndOf="@id/btnCloseSelection"
-                android:button="@drawable/ic_check_tick"
-                android:buttonTint="@color/green_primary" />
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="8dp"
+                android:src="@drawable/ic_select_all_off"
+                android:contentDescription="@string/toggle_quick_actions_desc" />
 
             <TextView
                 android:id="@+id/tvSelectionCount"
@@ -89,7 +93,7 @@
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="12dp"
-                android:layout_toEndOf="@id/cbSelectAll"
+                android:layout_toEndOf="@id/btnSelectAllIcon"
                 android:text="0 selected"
                 android:textColor="@color/text_dark"
                 android:textSize="18sp"
@@ -275,5 +279,76 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:tint="@color/white" />
+
+    <!-- Zepto/Flipkart-Style Batch Inventory Sync Bar -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/layoutBatchInventorySyncBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="16dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/surface_card"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="6dp"
+        app:strokeColor="@color/green_primary"
+        app:strokeWidth="1dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/v02_img_icons_shopping"
+                app:tint="@color/green_primary" />
+
+            <TextView
+                android:id="@+id/tvBatchSyncCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="3 items checked"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="3 items checked" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBatchSyncAdd"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:backgroundTint="@color/green_primary"
+                android:text="Add to Inventory"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                app:cornerRadius="8dp" />
+
+            <ImageView
+                android:id="@+id/btnCloseBatchSync"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_close"
+                app:tint="@color/text_secondary"
+                android:contentDescription="Close Batch Sync" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

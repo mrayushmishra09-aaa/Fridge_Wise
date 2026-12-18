@@ -8,13 +8,17 @@ import android.widget.RemoteViews;
 import com.example.fridgewise.R;
 import com.example.fridgewise.data.PreferenceManager;
 
+import java.util.concurrent.Executors;
+
 public class FridgeWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        for (int appWidgetId : appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId);
-        }
+        Executors.newSingleThreadExecutor().execute(() -> {
+            for (int appWidgetId : appWidgetIds) {
+                updateAppWidget(context, appWidgetManager, appWidgetId);
+            }
+        });
     }
 
     public static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {

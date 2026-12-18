@@ -1,6 +1,7 @@
 package com.example.fridgewise.adapter;
 
 import com.example.fridgewise.R;
+import com.example.fridgewise.data.PreferenceManager;
 import com.example.fridgewise.model.AttentionItem;
 import com.example.fridgewise.util.ProgressBorderDrawable;
 import com.example.fridgewise.util.TimeProgressUtils;
@@ -48,6 +49,10 @@ public class AttentionAdapter extends ListAdapter<AttentionItem, AttentionAdapte
         });
         this.context = context;
         this.listener = listener;
+    }
+
+    public AttentionItem getItemAt(int position) {
+        return getItem(position);
     }
 
     @NonNull
@@ -140,11 +145,20 @@ public class AttentionAdapter extends ListAdapter<AttentionItem, AttentionAdapte
                 listener.onItemClick(item);
             }
         });
+
+        PreferenceManager prefManager = new PreferenceManager(context);
+        boolean isPinned = item.isPinned();
+        holder.ivPin.setImageTintList(ColorStateList.valueOf(isPinned ? ContextCompat.getColor(context, R.color.green_primary) : ContextCompat.getColor(context, R.color.text_secondary)));
+        holder.ivPin.setOnClickListener(v -> {
+            prefManager.toggleAttentionPin(item.getId());
+            item.setPinned(!item.isPinned());
+            notifyItemChanged(position);
+        });
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvName, tvBadge, tvLocation, tvHint, tvAction;
-        ImageView ivImage, ivStatusDot, ivActionChevron;
+        ImageView ivImage, ivStatusDot, ivActionChevron, ivPin;
         LinearLayout btnAction;
         MaterialCardView cardView;
 
@@ -160,6 +174,7 @@ public class AttentionAdapter extends ListAdapter<AttentionItem, AttentionAdapte
             ivStatusDot = itemView.findViewById(R.id.iv_status_dot);
             ivActionChevron = itemView.findViewById(R.id.iv_action_chevron);
             btnAction = itemView.findViewById(R.id.btn_view_action);
+            ivPin = itemView.findViewById(R.id.iv_pin);
         }
     }
 }

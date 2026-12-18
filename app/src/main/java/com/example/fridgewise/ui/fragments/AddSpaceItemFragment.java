@@ -17,6 +17,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -53,7 +54,8 @@ public class AddSpaceItemFragment extends Fragment {
     private int spaceId;
     private CustomSpace parentSpace;
     private CustomSpaceItem existingItem;
-    private EditText etName, etQuantity, etUnit, etDate, etReminder, etNotes;
+    private android.widget.AutoCompleteTextView etName;
+    private EditText etQuantity, etUnit, etDate, etReminder, etNotes;
     private View layoutTracking, layoutAttachments, btnRemoveFile;
     private TextView tvFileName;
     private SwitchMaterial switchReminder;
@@ -68,6 +70,58 @@ public class AddSpaceItemFragment extends Fragment {
                 saveFileLocally(uri);
             }
         });
+
+    private final ActivityResultLauncher<Intent> barcodeLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null) {
+                    String barcode = result.getData().getStringExtra("BARCODE_RESULT");
+                    if (barcode != null && !barcode.isEmpty()) {
+                        performProductLookup(barcode);
+                    }
+                }
+            }
+    );
+
+    private final ProductLookupManager lookupManager = new ProductLookupManager();
+
+    private void performProductLookup(String barcode) {
+        if (getContext() != null) {
+            Toast.makeText(getContext(), "Searching for product...", Toast.LENGTH_SHORT).show();
+        }
+        lookupManager.lookupProduct(barcode, new ProductLookupManager.ProductCallback() {
+            @Override
+            public void onProductFound(String name, String category) {
+                if (isAdded()) {
+                    etName.setText(name);
+                    String currentNotes = etNotes.getText() != null ? etNotes.getText().toString().trim() : "";
+                    String barcodeNote = "Barcode: " + barcode;
+                    if (currentNotes.isEmpty()) {
+                        etNotes.setText(barcodeNote);
+                    } else if (!currentNotes.contains(barcodeNote)) {
+                        etNotes.setText(currentNotes + "\n" + barcodeNote);
+                    }
+                    Toast.makeText(getContext(), "Product found: " + name, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onNotFound() {
+                if (isAdded()) {
+                    etNotes.setText("Barcode: " + barcode);
+                    Toast.makeText(getContext(), "Product not found. Barcode added.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (isAdded()) {
+                    etNotes.setText("Barcode: " + barcode);
+                    Toast.makeText(getContext(), "Error looking up product.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
 
     public static AddSpaceItemFragment newInstance(int spaceId, @Nullable CustomSpaceItem item) {
         AddSpaceItemFragment fragment = new AddSpaceItemFragment();
@@ -110,6 +164,7 @@ public class AddSpaceItemFragment extends Fragment {
         TextView tvTitle = view.findViewById(R.id.tvHeaderTitle);
 
         loadSpaceSettings();
+        setupSmartSpaceItemAutoComplete(etName);
 
         if (existingItem != null) {
             tvTitle.setText("Edit Space Item");
@@ -215,32 +270,47 @@ public class AddSpaceItemFragment extends Fragment {
                     TransitionManager.beginDelayedTransition((ViewGroup) getView());
 
                     // Visibility logic for flat rows
-                    boolean hasQuantity = parentSpace.isHasQuantity();
-                    getView().findViewById(R.id.divider1).setVisibility(hasQuantity ? View.VISIBLE : View.GONE);
-                    getView().findViewById(R.id.layoutQuantityRow).setVisibility(hasQuantity ? View.VISIBLE : View.GONE);
-                    
-                    boolean hasTracking = parentSpace.isHasDate() || parentSpace.isHasReminder();
-                    layoutTracking.setVisibility(hasTracking ? View.VISIBLE : View.GONE);
-                    getView().findViewById(R.id.layoutTrackingDivider).setVisibility(hasTracking ? View.VISIBLE : View.GONE);
-                    
-                    getView().findViewById(R.id.tvLabelDate).setVisibility(parentSpace.isHasDate() ? View.VISIBLE : View.GONE);
-                    getView().findViewById(R.id.containerDate).setVisibility(parentSpace.isHasDate() ? View.VISIBLE : View.GONE);
-                    
-                    View reminderToggle = getView().findViewById(R.id.layoutReminderToggle);
-                    reminderToggle.setVisibility(parentSpace.isHasReminder() ? View.VISIBLE : View.GONE);
-                    
-                    // Adjust margin for reminder if date is missing to prevent gaps
-                    LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) reminderToggle.getLayoutParams();
-                    params.topMargin = parentSpace.isHasDate() ? (int) (20 * getResources().getDisplayMetrics().density) : 0;
-                    reminderToggle.setLayoutParams(params);
-                    
-                    layoutAttachments.setVisibility(parentSpace.isHasAttachments() ? View.VISIBLE : View.GONE);
-                    getView().findViewById(R.id.layoutAttachmentsDivider).setVisibility(parentSpace.isHasAttachments() ? View.VISIBLE : View.GONE);
+                    boolean hasBarcode = parentSpace.isHasBarcode();
+                    View btnScanBarcode = getView().findViewById(R.id.btnScanBarcode);
+                    if (btnScanBarcode != null) {
+                        btnScanBarcode.setVisibility(hasBarcode ? View.VISIBLE : View.GONE);
+                        btnScanBarcode.setOnClickListener(v -> {
+                            Intent intent = new Intent(requireContext(), BarcodeScannerActivity.class);
+                            barcodeLauncher.launch(intent);
+                        });
+                    }
 
+                    boolean hasQuantity = parentSpace.isHasQuantity() || hasBarcode;
+                    View layoutQuantityRow = getView().findViewById(R.id.layoutQuantityRow);
+                    View divider1 = getView().findViewById(R.id.divider1);
+                    if (layoutQuantityRow != null) layoutQuantityRow.setVisibility(hasQuantity ? View.VISIBLE : View.GONE);
+                    if (divider1 != null) divider1.setVisibility(hasQuantity ? View.VISIBLE : View.GONE);
+
+                    boolean hasNotes = parentSpace.isHasNotes() || hasBarcode;
                     View layoutNotes = getView().findViewById(R.id.layoutNotes);
                     if (layoutNotes != null) {
-                        layoutNotes.setVisibility(parentSpace.isHasNotes() ? View.VISIBLE : View.GONE);
+                        layoutNotes.setVisibility(hasNotes ? View.VISIBLE : View.GONE);
                     }
+
+                    boolean hasDate = parentSpace.isHasDate();
+                    View tvLabelDate = getView().findViewById(R.id.tvLabelDate);
+                    View containerDate = getView().findViewById(R.id.containerDate);
+                    View layoutTrackingDivider = getView().findViewById(R.id.layoutTrackingDivider);
+                    if (tvLabelDate != null) tvLabelDate.setVisibility(hasDate ? View.VISIBLE : View.GONE);
+                    if (containerDate != null) containerDate.setVisibility(hasDate ? View.VISIBLE : View.GONE);
+                    if (layoutTrackingDivider != null) layoutTrackingDivider.setVisibility(hasDate ? View.VISIBLE : View.GONE);
+
+                    boolean hasReminder = parentSpace.isHasReminder();
+                    View layoutReminderToggle = getView().findViewById(R.id.layoutReminderToggle);
+                    View layoutReminderDetails = getView().findViewById(R.id.layoutReminderDetails);
+                    if (layoutReminderToggle != null) layoutReminderToggle.setVisibility(hasReminder ? View.VISIBLE : View.GONE);
+                    if (layoutReminderDetails != null && !hasReminder) layoutReminderDetails.setVisibility(View.GONE);
+
+                    boolean hasAttachments = parentSpace.isHasAttachments();
+                    View layoutAttachments = getView().findViewById(R.id.layoutAttachments);
+                    View layoutAttachmentsDivider = getView().findViewById(R.id.layoutAttachmentsDivider);
+                    if (layoutAttachments != null) layoutAttachments.setVisibility(hasAttachments ? View.VISIBLE : View.GONE);
+                    if (layoutAttachmentsDivider != null) layoutAttachmentsDivider.setVisibility(hasAttachments ? View.VISIBLE : View.GONE);
 
                     // Dynamic Hints for Item Name
                     String spaceName = parentSpace.getName().toLowerCase();
@@ -305,7 +375,8 @@ public class AddSpaceItemFragment extends Fragment {
 
         double quantity = 0;
         try {
-            quantity = Double.parseDouble(etQuantity.getText().toString().trim());
+            double parsed = Double.parseDouble(etQuantity.getText().toString().trim());
+            quantity = Math.min(Math.max(parsed, 0.0), 999999.0);
         } catch (Exception ignored) {}
 
         String unit = etUnit.getText().toString().trim();
@@ -428,12 +499,12 @@ public class AddSpaceItemFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
         
-        new Thread(() -> {
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
             String name = FileUtil.getFileName(context, uri);
             String mime = FileUtil.getMimeType(context, uri);
             String localPath = FileUtil.saveToInternalStorage(context, uri);
             
-            if (getActivity() != null) {
+            if (isAdded() && getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
                     if (!localPath.isEmpty()) {
                         documentUri = localPath;
@@ -446,6 +517,71 @@ public class AddSpaceItemFragment extends Fragment {
                     }
                 });
             }
-        }).start();
+        });
+    }
+
+    private void setupSmartSpaceItemAutoComplete(android.widget.AutoCompleteTextView autoCompleteTextView) {
+        if (!isAdded() || getContext() == null) return;
+        AppDatabase db = AppDatabase.getInstance(requireContext());
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
+            List<String> recentNames = db.customSpaceDao().getRecentCustomSpaceItemNames();
+            if (isAdded() && getActivity() != null && recentNames != null && !recentNames.isEmpty()) {
+                getActivity().runOnUiThread(() -> {
+                    if (getContext() != null) {
+                        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, recentNames);
+                        autoCompleteTextView.setAdapter(adapter);
+                    }
+                });
+            }
+        });
+
+        autoCompleteTextView.setOnItemClickListener((parent, view, position, id) -> {
+            String selectedName = (String) parent.getItemAtPosition(position);
+            AppExecutor.newSingleThreadExecutor().execute(() -> {
+                CustomSpaceItem lastItem = db.customSpaceDao().getLastCustomSpaceItemByName(selectedName);
+                if (lastItem != null && isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        if (lastItem.getQuantity() > 0 && etQuantity != null) {
+                            etQuantity.setText(String.valueOf(lastItem.getQuantity()));
+                        }
+                        if (lastItem.getUnit() != null && !lastItem.getUnit().isEmpty() && etUnit != null) {
+                            etUnit.setText(lastItem.getUnit());
+                        }
+                        if (lastItem.getNotes() != null && !lastItem.getNotes().isEmpty() && etNotes != null) {
+                            etNotes.setText(lastItem.getNotes());
+                        }
+                    });
+                }
+            });
+        });
+
+        autoCompleteTextView.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (s != null && s.length() >= 1 && isAdded() && getContext() != null) {
+                    String query = s.toString().trim();
+                    AppExecutor.newSingleThreadExecutor().execute(() -> {
+                        List<String> matches = db.customSpaceDao().searchCustomSpaceItemNames(query);
+                        if (isAdded() && getActivity() != null && matches != null && !matches.isEmpty()) {
+                            getActivity().runOnUiThread(() -> {
+                                if (getContext() != null) {
+                                    android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, matches);
+                                    autoCompleteTextView.setAdapter(adapter);
+                                    if (autoCompleteTextView.hasFocus()) {
+                                        autoCompleteTextView.showDropDown();
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {}
+        });
     }
 }

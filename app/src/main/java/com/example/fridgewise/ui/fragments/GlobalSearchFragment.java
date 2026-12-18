@@ -122,11 +122,13 @@ public class GlobalSearchFragment extends Fragment {
         rvFood.setLayoutManager(new LinearLayoutManager(getContext()));
         rvFood.setAdapter(foodAdapter);
 
-        medAdapter = new MedicineAdapter(new ArrayList<>(), new MedicineAdapter.OnMedicineClickListener() {
+        medAdapter = new MedicineAdapter(new ArrayList<>(), new MedicineAdapter.OnMedicineClickListener()  {
             @Override public void onReminderToggle(MedicineEntity medicine, boolean isChecked) { medicine.setReminderOn(isChecked); updateMedicine(medicine); }
             @Override public void onTakeDose(MedicineEntity medicine) {}
             @Override public void onEditClick(MedicineEntity medicine) { navigateToEditMed(medicine); }
             @Override public void onDeleteClick(MedicineEntity medicine) { navigateToEditMed(medicine); }
+            @Override public void onSelectionModeChanged(boolean isSelectionMode) {}
+            @Override public void onSelectionCountChanged(int count) {}
         });
         rvMed.setLayoutManager(new LinearLayoutManager(getContext()));
         rvMed.setAdapter(medAdapter);
@@ -332,7 +334,7 @@ public class GlobalSearchFragment extends Fragment {
     }
 
     private void navigateToEditMed(MedicineEntity med) {
-        Bundle args = new Bundle(); args.putSerializable("medicine", med);
+        Bundle args = new Bundle(); args.putSerializable(MedicineAddFragment.ARG_MEDICINE, med);
         Navigation.findNavController(getView()).navigate(R.id.medicineAddFragment, args);
     }
 
@@ -347,25 +349,30 @@ public class GlobalSearchFragment extends Fragment {
     }
 
     private void updateMedicine(MedicineEntity med) {
-        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(requireContext()).medicineDao().update(med));
+        android.content.Context appContext = requireContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(appContext).medicineDao().update(med));
     }
 
     private void updateShopping(ShoppingItem item) {
-        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(requireContext()).shoppingDao().update(item));
+        android.content.Context appContext = requireContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(appContext).shoppingDao().update(item));
     }
 
     private void updateTodo(TodoItem item, boolean isCompleted) {
         item.setCompleted(isCompleted);
-        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(requireContext()).todoDao().update(item));
+        android.content.Context appContext = requireContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(appContext).todoDao().update(item));
     }
 
     private void updateSpaceItem(CustomSpaceItem item) {
-        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(requireContext()).customSpaceDao().updateItem(item));
+        android.content.Context appContext = requireContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> AppDatabase.getInstance(appContext).customSpaceDao().updateItem(item));
     }
 
     private void deleteSpaceItem(CustomSpaceItem item) {
+        android.content.Context appContext = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
-            AppDatabase.getInstance(requireContext()).customSpaceDao().deleteItem(item);
+            AppDatabase.getInstance(appContext).customSpaceDao().deleteItem(item);
             if (isAdded()) requireActivity().runOnUiThread(() -> loadAllData());
         });
     }

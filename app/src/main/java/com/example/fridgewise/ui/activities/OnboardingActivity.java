@@ -59,12 +59,6 @@ public class OnboardingActivity extends AppCompatActivity {
             }
         });
 
-        viewModel.getRegistrationSuccess().observe(this, success -> {
-            if (success) {
-                finishOnboarding();
-            }
-        });
-
         btnNext.setOnClickListener(v -> {
             if (viewPager.getCurrentItem() < 1) {
                 viewPager.setCurrentItem(viewPager.getCurrentItem() + 1);

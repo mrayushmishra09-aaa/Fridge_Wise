@@ -1,10 +1,17 @@
 package com.example.fridgewise.model;
 
 import androidx.room.Entity;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import java.io.Serializable;
 
-@Entity(tableName = "custom_spaces")
+@Entity(
+    tableName = "custom_spaces",
+    indices = {
+        @Index("chamberId"),
+        @Index("isChamber")
+    }
+)
 public class CustomSpace implements Serializable {
     @PrimaryKey(autoGenerate = true)
     private int id;
@@ -36,6 +43,10 @@ public class CustomSpace implements Serializable {
     private String pinHash;
     private String pinSalt;
     private String protectionType; // "NONE", "MASTER_PIN", "CUSTOM_PIN"
+
+    // Hierarchy & Containment
+    private int chamberId = 0;
+    private boolean isChamber = true;
 
     public CustomSpace(String name, int iconResId, String imageUri) {
         this.name = name;
@@ -130,4 +141,10 @@ public class CustomSpace implements Serializable {
 
     public String getProtectionType() { return protectionType; }
     public void setProtectionType(String protectionType) { this.protectionType = protectionType; }
+
+    public int getChamberId() { return chamberId; }
+    public void setChamberId(int chamberId) { this.chamberId = chamberId; }
+
+    public boolean isChamber() { return isChamber; }
+    public void setChamber(boolean chamber) { isChamber = chamber; }
 }

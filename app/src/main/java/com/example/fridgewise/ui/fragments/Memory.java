@@ -5,45 +5,38 @@ import com.example.fridgewise.data.*;
 import com.example.fridgewise.model.*;
 import com.example.fridgewise.adapter.*;
 import com.example.fridgewise.util.*;
-import com.example.fridgewise.util.SecurityManager;
-import com.example.fridgewise.ui.viewmodel.*;
-import com.example.fridgewise.ui.activities.*;
-import com.example.fridgewise.ui.bottomsheet.*;
-import com.example.fridgewise.ui.dialog.*;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Bundle;
 
-import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 
-import android.util.SparseIntArray;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.navigation.Navigation;
 
-import com.google.android.material.card.MaterialCardView;
+import java.util.ArrayList;
+import java.util.List;
+import com.example.fridgewise.util.AppExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class Memory extends Fragment {
 
-    private MaterialCardView cardTodo;
-    private RecyclerView rvCustomSpaces;
-    private CustomSpaceAdapter customSpaceAdapter;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-
-    private boolean isHiddenSpacesRevealed = false;
+    private RecyclerView rvSpacesGrid;
+    private SpacesGridAdapter spacesGridAdapter;
+    private final ExecutorService executor = AppExecutor.newSingleThreadExecutor();
 
     public Memory() {
         // Required empty public constructor
@@ -58,228 +51,302 @@ public class Memory extends Fragment {
                              Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_memory, container, false);
 
-        CardView cardMedicine = view.findViewById(R.id.cardMedicine);
-        cardMedicine.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.med_section));
+        rvSpacesGrid = view.findViewById(R.id.rvSpacesGrid);
+        if (rvSpacesGrid != null) {
+            GridLayoutManager glm = new GridLayoutManager(getContext(), 2);
+            rvSpacesGrid.setLayoutManager(glm);
 
-        cardTodo = view.findViewById(R.id.cardTodo);
-        cardTodo.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.todoListFragment));
+            spacesGridAdapter = new SpacesGridAdapter(new SpacesGridAdapter.OnSpaceClickListener() {
+                @Override
+                public void onSpaceClick(SpacesGridAdapter.SpaceItem item) {
+                    if ("Personal".equalsIgnoreCase(item.name)) {
+                        Navigation.findNavController(view).navigate(R.id.personalChamberFragment);
+                    } else {
+                        Bundle args = new Bundle();
+                        args.putString("space_name", item.name);
+                        Navigation.findNavController(view).navigate(R.id.chamberDetailFragment, args);
+                    }
+                }
 
-        CardView cardInventory = view.findViewById(R.id.cardInventory);
-        cardInventory.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_inventory));
+                @Override
+                public void onSpaceLongClick(SpacesGridAdapter.SpaceItem item, View v) {
+                    showChamberOptionsDialog(item, v);
+                }
 
-        CardView cardShopping = view.findViewById(R.id.cardShopping);
-        cardShopping.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.shoppingListFragment));
-
-        CardView cardDocs = view.findViewById(R.id.cardDocs);
-        cardDocs.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.documentListFragment));
-
-        rvCustomSpaces = view.findViewById(R.id.rvCustomSpaces);
-        rvCustomSpaces.setLayoutManager(new LinearLayoutManager(getContext()));
-        customSpaceAdapter = new CustomSpaceAdapter(new CustomSpaceAdapter.OnSpaceClickListener() {
-            @Override
-            public void onSpaceClick(CustomSpace space) {
-                openSpaceWithSecurity(space, view);
-            }
-
-            @Override
-            public void onSpaceLongClick(CustomSpace space, View view) {
-                showSpaceOptions(space, view);
-            }
-        });
-        rvCustomSpaces.setAdapter(customSpaceAdapter);
+                @Override
+                public void onCreateSpaceClick() {
+                    createNewSpace(view);
+                }
+            });
+            rvSpacesGrid.setAdapter(spacesGridAdapter);
+        }
 
         View addCollectionBtn = view.findViewById(R.id.addCollectionBtn);
-        addCollectionBtn.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.createSpaceFragment));
+        if (addCollectionBtn != null) {
+            addCollectionBtn.setOnClickListener(v -> createNewSpace(view));
+        }
 
-        updateCounts(view);
-        loadCustomSpaces();
-
+        loadSpaces();
         return view;
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (getView() != null) {
-            updateCounts(getView());
-            loadCustomSpaces();
+        loadSpaces();
+    }
+
+    private void showChamberOptionsDialog(SpacesGridAdapter.SpaceItem item, View view) {
+        Context context = getContext();
+        if (context == null) return;
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context);
+        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_chamber_options, null);
+        builder.setView(dialogView);
+        android.app.AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
+
+        dialogView.findViewById(R.id.optionRename).setOnClickListener(v -> {
+            dialog.dismiss();
+            showRenameDialog(item);
+        });
+
+        dialogView.findViewById(R.id.optionColor).setOnClickListener(v -> {
+            dialog.dismiss();
+            showColorPickerModal(item);
+        });
+
+        dialogView.findViewById(R.id.optionDelete).setOnClickListener(v -> {
+            dialog.dismiss();
+            if ("Personal".equalsIgnoreCase(item.name)) {
+                Toast.makeText(getContext(), "Personal is a default space", Toast.LENGTH_SHORT).show();
+            } else {
+                deleteSpaceByName(item.name);
+            }
+        });
+
+        dialog.show();
     }
 
-    private void openSpaceWithSecurity(CustomSpace space, View view) {
-        SecurityManager sec = SecurityManager.getInstance(requireContext());
-        if (space.isProtected() && !sec.isSpaceUnlockedInSession(space.getId())) {
-            SecurityAuthDialog authDialog = SecurityAuthDialog.newInstance(space, new SecurityAuthDialog.AuthCallback() {
-                @Override
-                public void onAuthenticated() {
-                    sec.unlockSpaceSession(space.getId());
-                    navigateToSpace(space, view);
-                }
+    private void showRenameDialog(SpacesGridAdapter.SpaceItem item) {
+        Context context = getContext();
+        if (context == null) return;
 
-                @Override
-                public void onCanceled() {}
-            });
-            authDialog.show(getParentFragmentManager(), "auth_space_dialog");
-        } else {
-            navigateToSpace(space, view);
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context);
+        builder.setTitle("Rename Chamber");
+        
+        final EditText input = new EditText(context);
+        input.setText(item.name);
+        input.setSelection(item.name.length());
+        builder.setView(input);
+
+        builder.setPositiveButton("Save", (dialog, which) -> {
+            String newName = input.getText().toString().trim();
+            if (!newName.isEmpty()) {
+                executor.execute(() -> {
+                    Context ctx = getContext();
+                    if (ctx == null) return;
+                    AppDatabase db = AppDatabase.getInstance(ctx);
+                    List<CustomSpace> allSpaces = db.customSpaceDao().getAllSpacesSync();
+                    for (CustomSpace s : allSpaces) {
+                        if (item.name.equalsIgnoreCase(s.getName())) {
+                            s.setName(newName);
+                            db.customSpaceDao().updateSpace(s);
+                            break;
+                        }
+                    }
+                    FragmentActivity act = getActivity();
+                    if (act != null && isAdded()) {
+                        act.runOnUiThread(() -> {
+                            Toast.makeText(ctx, "Renamed to " + newName, Toast.LENGTH_SHORT).show();
+                            loadSpaces();
+                        });
+                    }
+                });
+            }
+        });
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.cancel());
+        builder.show();
+    }
+
+    private void showColorPickerModal(SpacesGridAdapter.SpaceItem item) {
+        Context context = getContext();
+        if (context == null) return;
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context);
+        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_chamber_color, null);
+        builder.setView(dialogView);
+        android.app.AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
+
+        TextView tvSubtitle = dialogView.findViewById(R.id.tvColorSubtitle);
+        if (tvSubtitle != null) {
+            tvSubtitle.setText("Choose an accent for " + item.name);
+        }
+
+        final int[] selectedColorHolder = {0};
+
+        dialogView.findViewById(R.id.swatchBlue).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#4A90E2"));
+        dialogView.findViewById(R.id.swatchGreen).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#2D6A4F"));
+        dialogView.findViewById(R.id.swatchPurple).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#7B61FF"));
+        dialogView.findViewById(R.id.swatchAmber).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#FFB347"));
+        dialogView.findViewById(R.id.swatchRose).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#FF6B6B"));
+        dialogView.findViewById(R.id.swatchTeal).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#4ECDC4"));
+        dialogView.findViewById(R.id.swatchGrey).setOnClickListener(v -> selectedColorHolder[0] = Color.parseColor("#95A5A6"));
+        dialogView.findViewById(R.id.swatchDefault).setOnClickListener(v -> selectedColorHolder[0] = 0);
+
+        dialogView.findViewById(R.id.btnResetColor).setOnClickListener(v -> {
+            dialog.dismiss();
+            saveChamberColor(item.name, 0);
+        });
+
+        dialogView.findViewById(R.id.btnDoneColor).setOnClickListener(v -> {
+            dialog.dismiss();
+            saveChamberColor(item.name, selectedColorHolder[0]);
+        });
+
+        dialog.show();
     }
 
-    private void navigateToSpace(CustomSpace space, View view) {
-        Bundle args = new Bundle();
-        args.putSerializable("space", space);
-        Navigation.findNavController(view).navigate(R.id.customSpaceInventoryFragment, args);
-    }
-
-    private void loadCustomSpaces() {
+    private void saveChamberColor(String spaceName, int colorCode) {
         executor.execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(requireContext());
+            Context ctx = getContext();
+            if (ctx == null) return;
+            if ("Personal".equalsIgnoreCase(spaceName)) {
+                new PreferenceManager(ctx).setPersonalSpaceColor(colorCode);
+            } else {
+                AppDatabase db = AppDatabase.getInstance(ctx);
+                List<CustomSpace> allSpaces = db.customSpaceDao().getAllSpacesSync();
+                for (CustomSpace s : allSpaces) {
+                    if (spaceName.equalsIgnoreCase(s.getName())) {
+                        s.setColorCode(colorCode);
+                        db.customSpaceDao().updateSpace(s);
+                        break;
+                    }
+                }
+            }
+            FragmentActivity act = getActivity();
+            if (act != null && isAdded()) {
+                act.runOnUiThread(() -> {
+                    Toast.makeText(ctx, "Chamber colour updated", Toast.LENGTH_SHORT).show();
+                    loadSpaces();
+                });
+            }
+        });
+    }
+
+    private void createNewSpace(View view) {
+        executor.execute(() -> {
+            Context ctx = getContext();
+            if (ctx == null) return;
+            AppDatabase db = AppDatabase.getInstance(ctx);
             List<CustomSpace> allSpaces = db.customSpaceDao().getAllSpacesSync();
             
-            List<CustomSpace> displaySpaces = new ArrayList<>();
-            SparseIntArray counts = new SparseIntArray();
-
-            for (CustomSpace space : allSpaces) {
-                if (space.isHidden() && !isHiddenSpacesRevealed) {
-                    continue; // Filter out hidden spaces unless explicitly revealed
+            int index = allSpaces.size() + 1;
+            String spaceName = "Space " + index;
+            boolean exists = true;
+            while (exists) {
+                exists = false;
+                for (CustomSpace s : allSpaces) {
+                    if (s.getName() != null && s.getName().equalsIgnoreCase(spaceName)) {
+                        index++;
+                        spaceName = "Space " + index;
+                        exists = true;
+                        break;
+                    }
                 }
-                displaySpaces.add(space);
-                int count = db.customSpaceDao().getItemCountForSpace(space.getId());
-                counts.put(space.getId(), count);
             }
             
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
-                    customSpaceAdapter.setSpaces(displaySpaces, counts);
+            final String finalSpaceName = spaceName;
+            CustomSpace newSpace = new CustomSpace(finalSpaceName, R.drawable.v02_img_icons_household, null);
+            db.customSpaceDao().insertSpace(newSpace);
+
+            FragmentActivity act = getActivity();
+            if (act != null && isAdded()) {
+                act.runOnUiThread(() -> {
+                    Toast.makeText(ctx, finalSpaceName + " created", Toast.LENGTH_SHORT).show();
+                    loadSpaces();
+                    Bundle args = new Bundle();
+                    args.putString("space_name", finalSpaceName);
+                    Navigation.findNavController(view).navigate(R.id.chamberDetailFragment, args);
                 });
             }
         });
     }
 
-    private void showSpaceOptions(CustomSpace space, View v) {
-        PopupMenu popup = new PopupMenu(getContext(), v);
-        popup.getMenu().add("Edit");
-        popup.getMenu().add(space.isProtected() ? "Unprotect Space 🔓" : "Protect Space 🔒");
-        popup.getMenu().add(space.isHidden() ? "Unhide Space 👁" : "Hide Space 👁");
-        popup.getMenu().add("Delete");
-
-        popup.setOnMenuItemClickListener(item -> {
-            String title = item.getTitle() != null ? item.getTitle().toString() : "";
-            if ("Edit".equals(title)) {
-                Bundle args = new Bundle();
-                args.putSerializable("custom_space", space);
-                Navigation.findNavController(v).navigate(R.id.createSpaceFragment, args);
-            } else if (title.startsWith("Unprotect")) {
-                space.setProtected(false);
-                space.setProtectionType("NONE");
-                updateSpaceInDb(space, "Space unprotected");
-            } else if (title.startsWith("Protect")) {
-                SecurityManager sec = SecurityManager.getInstance(requireContext());
-                if (!sec.isMasterLockEnabled()) {
-                    SetupPinDialog dialog = SetupPinDialog.newInstance("Set Master PIN to Protect Space", new SetupPinDialog.SetupPinCallback() {
-                        @Override
-                        public void onPinCreated(String pin, String salt, String hash) {
-                            sec.setupMasterPin(pin);
-                            space.setProtected(true);
-                            space.setProtectionType("MASTER_PIN");
-                            updateSpaceInDb(space, "Space protected");
-                        }
-
-                        @Override
-                        public void onCanceled() {}
-                    });
-                    dialog.show(getParentFragmentManager(), "setup_pin_dialog");
-                } else {
-                    space.setProtected(true);
-                    space.setProtectionType("MASTER_PIN");
-                    updateSpaceInDb(space, "Space protected");
-                }
-            } else if (title.startsWith("Unhide")) {
-                space.setHidden(false);
-                updateSpaceInDb(space, "Space unhidden");
-            } else if (title.startsWith("Hide")) {
-                space.setHidden(true);
-                updateSpaceInDb(space, "Space hidden");
-            } else if ("Delete".equals(title)) {
-                if (space.isProtected()) {
-                    SecurityAuthDialog authDialog = SecurityAuthDialog.newInstance(space, new SecurityAuthDialog.AuthCallback() {
-                        @Override
-                        public void onAuthenticated() {
-                            deleteSpace(space);
-                        }
-
-                        @Override
-                        public void onCanceled() {}
-                    });
-                    authDialog.show(getParentFragmentManager(), "auth_delete_space");
-                } else {
-                    deleteSpace(space);
+    private void deleteSpaceByName(String name) {
+        executor.execute(() -> {
+            Context ctx = getContext();
+            if (ctx == null) return;
+            AppDatabase db = AppDatabase.getInstance(ctx);
+            List<CustomSpace> allSpaces = db.customSpaceDao().getAllSpacesSync();
+            CustomSpace targetSpace = null;
+            for (CustomSpace s : allSpaces) {
+                if (name.equalsIgnoreCase(s.getName())) {
+                    targetSpace = s;
+                    break;
                 }
             }
-            return true;
-        });
-        popup.show();
-    }
-
-    private void updateSpaceInDb(CustomSpace space, String message) {
-        executor.execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(requireContext());
-            db.customSpaceDao().updateSpace(space);
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
-                    loadCustomSpaces();
+            if (targetSpace != null) {
+                List<CustomSpace> childSections = db.customSpaceDao().getSectionsForChamberSync(targetSpace.getId());
+                for (CustomSpace child : childSections) {
+                    db.customSpaceDao().deleteSpace(child);
+                }
+                db.customSpaceDao().deleteSpace(targetSpace);
+            }
+            FragmentActivity act = getActivity();
+            if (act != null && isAdded()) {
+                act.runOnUiThread(() -> {
+                    Toast.makeText(ctx, name + " deleted", Toast.LENGTH_SHORT).show();
+                    loadSpaces();
                 });
             }
         });
     }
 
-    private void deleteSpace(CustomSpace space) {
+    private void loadSpaces() {
+        if (spacesGridAdapter == null) return;
         executor.execute(() -> {
-            Context context = requireContext();
-            AppDatabase db = AppDatabase.getInstance(context);
-            List<CustomSpaceItem> items = db.customSpaceDao().getItemsForSpaceSync(space.getId());
-            for (CustomSpaceItem item : items) {
-                db.customSpaceDao().deleteItem(item);
-                int notificationId = NotificationHelper.generateId("SPACE", item.getId());
-                NotificationHelper.cancelNotification(context, notificationId);
-            }
-            db.customSpaceDao().deleteSpace(space);
+            Context ctx = getContext();
+            if (ctx == null) return;
+            AppDatabase db = AppDatabase.getInstance(ctx);
+            List<CustomSpace> userSpaces = db.customSpaceDao().getAllSpacesSync();
+
+            List<SpacesGridAdapter.SpaceItem> items = new ArrayList<>();
             
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(getContext(), "Space deleted", Toast.LENGTH_SHORT).show();
-                    loadCustomSpaces();
-                });
+            // 1. Personal
+            List<String> personalCollections = new ArrayList<>();
+            personalCollections.add("Medicine");
+            personalCollections.add("To-do");
+            personalCollections.add("Shopping");
+            personalCollections.add("Documents");
+            personalCollections.add("Inventory");
+            personalCollections.add("Reminders");
+            int personalColor = new PreferenceManager(ctx).getPersonalSpaceColor();
+            items.add(new SpacesGridAdapter.SpaceItem("Personal", personalCollections, personalColor, false));
+
+            // 2. User created spaces from Room
+            for (CustomSpace space : userSpaces) {
+                if (!"Personal".equalsIgnoreCase(space.getName()) &&
+                    space.getChamberId() == 0) {
+                    List<CustomSpace> children = db.customSpaceDao().getSectionsForChamberSync(space.getId());
+                    List<String> childNames = new ArrayList<>();
+                    for (CustomSpace child : children) childNames.add(child.getName());
+                    items.add(new SpacesGridAdapter.SpaceItem(space.getName(), childNames, space.getColorCode(), false));
+                }
             }
-        });
-    }
 
-    private void updateCounts(View view) {
-        if (view == null) return;
-        
-        TextView tvMedicineCount = view.findViewById(R.id.tvMedicineCount);
-        TextView tvTodoCount = view.findViewById(R.id.tvTodoCount);
-        TextView tvShoppingCount = view.findViewById(R.id.tvShoppingCount);
-        TextView tvDocsCount = view.findViewById(R.id.tvDocsCount);
+            // 3. Create Space Tile
+            items.add(new SpacesGridAdapter.SpaceItem("Create Space", new ArrayList<>(), 0, true));
 
-        executor.execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(requireContext());
-            int medCount = db.medicineDao().getAllMedicines().size();
-            int todoCount = db.todoDao().getAllTodos().size();
-            int shoppingCount = db.shoppingDao().getAllItems().size();
-            int docsCount = db.documentDao().getAllDocuments().size();
-
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
-                    if (tvMedicineCount != null) tvMedicineCount.setText(medCount + (medCount == 1 ? " reminder" : " reminders"));
-                    if (tvTodoCount != null) tvTodoCount.setText(todoCount + (todoCount == 1 ? " task" : " tasks"));
-                    if (tvShoppingCount != null) {
-                        tvShoppingCount.setText(shoppingCount + (shoppingCount == 1 ? " item" : " items"));
-                    }
-                    if (tvDocsCount != null) {
-                        tvDocsCount.setText(docsCount + (docsCount == 1 ? " document" : " documents"));
-                    }
+            FragmentActivity act = getActivity();
+            if (act != null && isAdded()) {
+                act.runOnUiThread(() -> {
+                    spacesGridAdapter.setItems(items);
                 });
             }
         });

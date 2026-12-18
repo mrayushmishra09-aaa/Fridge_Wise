@@ -86,4 +86,11 @@ public class ReminderCoordinatorTest {
         
         verify(mockAlarmManager).setExactAndAllowWhileIdle(eq(AlarmManager.RTC_WAKEUP), anyLong(), any());
     }
+
+    @Test
+    public void testNotificationIdNoCollision() {
+        int medId = NotificationHelper.generateId("MEDICINE", 10001);
+        int todoId = NotificationHelper.generateId("TODO", 1);
+        org.junit.Assert.assertNotEquals(medId, todoId);
+    }
 }

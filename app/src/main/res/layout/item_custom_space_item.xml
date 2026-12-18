@@ -21,7 +21,8 @@
             android:id="@+id/itemCheckBox"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:buttonTint="@color/green_primary"
+            android:button="@drawable/ic_checkbox_custom"
+            android:buttonTint="@null"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/tvItemName"
             app:layout_constraintStart_toStartOf="parent"
@@ -154,13 +155,13 @@
                     android:layout_height="10dp"
                     android:layout_marginEnd="3dp"
                     android:src="@drawable/ic_notification"
-                    app:tint="@color/doc_primary" />
+                    app:tint="@color/tag_blue_text" />
                 <TextView
                     android:id="@+id/tvTagReminder"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="6:00 PM"
-                    android:textColor="@color/doc_primary"
+                    android:textColor="@color/tag_blue_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -173,7 +174,6 @@
                 android:layout_marginEnd="6dp"
                 android:layout_marginBottom="4dp"
                 android:background="@drawable/bg_tag_orange"
-                android:backgroundTint="@color/badge_orange_bg"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp">
@@ -182,12 +182,12 @@
                     android:layout_height="12dp"
                     android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_todo_item"
-                    app:tint="@color/badge_orange_text" />
+                    app:tint="@color/tag_orange_text" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="To-Do"
-                    android:textColor="@color/badge_orange_text"
+                    android:textColor="@color/tag_orange_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -200,7 +200,6 @@
                 android:layout_marginEnd="6dp"
                 android:layout_marginBottom="4dp"
                 android:background="@drawable/bg_tag_purple"
-                android:backgroundTint="@color/badge_purple_bg"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp">
@@ -210,13 +209,13 @@
                     android:layout_height="10dp"
                     android:layout_marginEnd="3dp"
                     android:src="@drawable/v02_img_icons_doccc"
-                    app:tint="@color/badge_purple_text" />
+                    app:tint="@color/tag_purple_text" />
                 <TextView
                     android:id="@+id/tvTagAttachment"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Manual.pdf"
-                    android:textColor="@color/badge_purple_text"
+                    android:textColor="@color/tag_purple_text"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:maxLines="1"
@@ -232,7 +231,6 @@
                 android:layout_marginEnd="6dp"
                 android:layout_marginBottom="4dp"
                 android:background="@drawable/bg_tag_green"
-                android:backgroundTint="@color/card_green"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp">
@@ -241,7 +239,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="✓ Completed"
-                    android:textColor="@color/green_light"
+                    android:textColor="@color/chip_green_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>

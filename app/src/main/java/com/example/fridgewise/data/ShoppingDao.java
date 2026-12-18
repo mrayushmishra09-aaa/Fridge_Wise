@@ -23,4 +23,7 @@ public interface ShoppingDao {
 
     @Query("SELECT * FROM shopping_items ORDER BY id DESC")
     List<ShoppingItem> getAllItems();
+
+    @Query("DELETE FROM shopping_items")
+    void deleteAll();
 }

@@ -89,6 +89,8 @@
 
     <!-- Specific Banner Overrides (Deep Tonal Backgrounds) -->
     <color name="card_green">#0C1A12</color> <!-- Tonal Deep Green -->
+    <color name="chip_green_bg">#1B3320</color> <!-- Deep Tonal Green Chip for Dark Mode -->
+    <color name="chip_green_text">#52B788</color> <!-- Soft Vibrant Mint Text for Dark Mode -->
     <color name="card_orange">#1A140F</color>
     <color name="card_red">#1A0F0F</color>
     <color name="card_purple">#140F1A</color>
@@ -99,9 +101,24 @@
     <color name="banner_bg_end">#140F1A</color> <!-- Near Black Purple -->
 
     <!-- Badge Text Colors (Pastel for Dark Mode) -->
+    <color name="badge_red_bg">#2E1818</color>
+    <color name="badge_orange_bg">#2A2016</color>
+    <color name="badge_purple_bg">#23182E</color>
     <color name="badge_red_text">#FF9999</color>
     <color name="badge_orange_text">#FFCC99</color>
     <color name="badge_purple_text">#D1C4E9</color>
+
+    <!-- Tag Colors (Dark Mode Deep Tonal) -->
+    <color name="tag_blue_bg">#182A3A</color>
+    <color name="tag_blue_text">#60A5FA</color>
+    <color name="tag_orange_bg">#2A2016</color>
+    <color name="tag_orange_text">#FB923C</color>
+    <color name="tag_purple_bg">#23182E</color>
+    <color name="tag_purple_text">#A78BFA</color>
+    <color name="tag_gray_bg">#22272E</color>
+    <color name="tag_gray_text">#ADBAC7</color>
+    <color name="tag_teal_bg">#142928</color>
+    <color name="tag_teal_text">#2DD4BF</color>
 
     <!-- Semantic Attention Colors (Dark Mode) -->
     <color name="attention_card_bg">#24272C</color>
@@ -176,4 +193,10 @@
     <color name="streak_prio_med_text">#FFB366</color>
     <color name="streak_prio_low_bg">#132B38</color>
     <color name="streak_prio_low_text">#66C2FF</color>
+
+    <!-- Icon Tile Colors (Dark Mode) -->
+    <color name="icon_tile_bg">#151D24</color>
+    <color name="icon_tile_stroke">#2A353F</color>
+    <color name="icon_tile_selected_bg">#1B3320</color>
+    <color name="icon_tile_selected_stroke">#4ADE80</color>
 </resources>

@@ -96,8 +96,12 @@ public class SecurityAuthDialog extends DialogFragment {
         if (sec.isBiometricAvailable(requireContext()) && sec.isBiometricEnabled()) {
             btnBiometric.setVisibility(View.VISIBLE);
             btnBiometric.setOnClickListener(v -> triggerBiometricPrompt());
-            // Automatically prompt biometric on launch
-            triggerBiometricPrompt();
+            // Automatically prompt biometric on launch safely after dialog is resumed
+            view.post(() -> {
+                if (isResumed()) {
+                    triggerBiometricPrompt();
+                }
+            });
         } else {
             btnBiometric.setVisibility(View.INVISIBLE);
         }
@@ -117,6 +121,7 @@ public class SecurityAuthDialog extends DialogFragment {
     }
 
     private void showRecoveryDialog() {
+        if (!isAdded() || getContext() == null) return;
         Context context = requireContext();
         Context appContext = context.getApplicationContext();
         android.widget.EditText input = new android.widget.EditText(context);
@@ -204,6 +209,7 @@ public class SecurityAuthDialog extends DialogFragment {
     }
 
     private void verifyPin() {
+        if (!isAdded() || getContext() == null) return;
         SecurityManager sec = SecurityManager.getInstance(requireContext());
         if (sec.isLockedOut()) {
             long remaining = sec.getLockoutRemainingSeconds();
@@ -222,7 +228,7 @@ public class SecurityAuthDialog extends DialogFragment {
         if (isValid) {
             HapticUtils.performHaptic(llPinDots);
             if (callback != null) callback.onAuthenticated();
-            dismiss();
+            dismissAllowingStateLoss();
         } else {
             Toast.makeText(requireContext(), "Incorrect PIN", Toast.LENGTH_SHORT).show();
             clearPinWithShake();
@@ -245,7 +251,8 @@ public class SecurityAuthDialog extends DialogFragment {
     }
 
     private void triggerBiometricPrompt() {
-        Context context = requireContext();
+        if (!isAdded() || getContext() == null || !isResumed()) return;
+        Context context = getContext();
         Context appContext = context.getApplicationContext();
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                 .setTitle("Unlock " + (targetSpace != null ? targetSpace.getName() : "FridgeWise"))
@@ -258,12 +265,13 @@ public class SecurityAuthDialog extends DialogFragment {
                     @Override
                     public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                         super.onAuthenticationSucceeded(result);
+                        if (!isAdded() || getContext() == null) return;
                         SecurityManager sec = SecurityManager.getInstance(appContext);
                         if (targetSpace != null) {
                             sec.unlockSpaceSession(targetSpace.getId());
                         }
                         if (callback != null) callback.onAuthenticated();
-                        dismiss();
+                        dismissAllowingStateLoss();
                     }
 
                     @Override

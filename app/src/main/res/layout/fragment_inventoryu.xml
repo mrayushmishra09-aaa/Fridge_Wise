@@ -59,22 +59,27 @@
                     android:layout_centerVertical="true"
                     android:src="@drawable/ic_close"
                     app:tint="@color/text_primary" />
-                <CheckBox
-                    android:id="@+id/cbSelectAll"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                <ImageView
+                    android:id="@+id/btnSelectAllIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_centerVertical="true"
-                    android:layout_marginStart="@dimen/spacing_16"
+                    android:layout_marginStart="@dimen/spacing_12"
                     android:layout_toEndOf="@id/btnCloseSelection"
-                    android:button="@drawable/ic_check_tick"
-                    android:buttonTint="@color/green_primary" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_select_all_off"
+                    android:contentDescription="@string/toggle_quick_actions_desc" />
+
                 <TextView
                     android:id="@+id/tvSelectionCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/spacing_12"
-                    android:layout_toEndOf="@id/cbSelectAll"
+                    android:layout_toEndOf="@id/btnSelectAllIcon"
                     android:text="0 selected"
                     style="@style/TextAppearance.App.TitleMedium" />
                 <LinearLayout

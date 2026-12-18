@@ -17,13 +17,14 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.example.fridgewise.util.AppExecutor;
+
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 
 public class CustomSpaceViewModel extends AndroidViewModel {
 
     private final AppDatabase db;
-    private final Executor executor = Executors.newSingleThreadExecutor();
+    private final Executor executor = AppExecutor.newSingleThreadExecutor();
     private final MutableLiveData<Integer> spaceId = new MutableLiveData<>();
     private final LiveData<List<CustomSpaceItem>> items;
     private final LiveData<CustomSpace> currentSpace;
@@ -155,9 +156,30 @@ public class CustomSpaceViewModel extends AndroidViewModel {
         });
     }
 
+    public void duplicateItem(CustomSpaceItem item) {
+        if (item == null) return;
+        executor.execute(() -> {
+            CustomSpaceItem copy = new CustomSpaceItem(
+                item.getSpaceId(),
+                item.getName() + " (Copy)",
+                item.getQuantity(),
+                item.getUnit(),
+                item.getDate(),
+                item.getReminderTimestamp(),
+                item.getNotes()
+            );
+            copy.setDocumentUri(item.getDocumentUri());
+            copy.setDocumentName(item.getDocumentName());
+            copy.setDocumentMimeType(item.getDocumentMimeType());
+            copy.setChecked(false);
+            
+            db.customSpaceDao().insertItem(copy);
+        });
+    }
+
     private void syncTodoItem(CustomSpaceItem item) {
         CustomSpace space = currentSpace.getValue();
-        if (space != null && space.isStreakEnabled()) {
+        if (space != null && space.isStreakEnabled() && space.isHasCheckbox()) {
             List<TodoItem> todos = db.todoDao().getAllTodos();
             TodoItem matching = null;
             for (TodoItem t : todos) {
@@ -184,7 +206,7 @@ public class CustomSpaceViewModel extends AndroidViewModel {
 
     private void removeSyncedTodoItem(CustomSpaceItem item) {
         CustomSpace space = currentSpace.getValue();
-        if (space != null && space.isStreakEnabled()) {
+        if (space != null && space.isStreakEnabled() && space.isHasCheckbox()) {
             List<TodoItem> todos = db.todoDao().getAllTodos();
             for (TodoItem t : todos) {
                 if (t.getSpaceName() != null && t.getSpaceName().equalsIgnoreCase(space.getName()) &&

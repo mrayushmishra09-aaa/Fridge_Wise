@@ -196,17 +196,20 @@ public class NotificationHelper {
     }
 
     public static int generateId(String type, int itemId) {
-        if ("MEDICINE".equals(type)) return 10000 + itemId;
-        if ("TODO".equals(type)) return 20000 + itemId;
-        if ("FOOD".equals(type)) return 30000 + itemId;
-        return 40000 + itemId;
+        int base;
+        if ("MEDICINE".equals(type)) base = 100000;
+        else if ("TODO".equals(type)) base = 300000;
+        else if ("FOOD".equals(type)) base = 500000;
+        else if ("CUSTOM".equals(type) || "SPACE".equals(type)) base = 700000;
+        else base = 900000;
+        return base + (Math.abs(itemId) % 200000);
     }
 
     public static void updatePinnedStreakNotification(Context context) {
         if (context == null) return;
         Context appContext = context.getApplicationContext();
 
-        new Thread(() -> {
+        AppExecutor.newSingleThreadExecutor().execute(() -> {
             PreferenceManager prefManager = new PreferenceManager(appContext);
             NotificationManagerCompat notificationManager = NotificationManagerCompat.from(appContext);
 
@@ -269,6 +272,6 @@ public class NotificationHelper {
             } catch (SecurityException e) {
                 e.printStackTrace();
             }
-        }).start();
+        });
     }
 }

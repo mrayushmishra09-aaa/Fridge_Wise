@@ -13,14 +13,19 @@ import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.MedicineViewHolder> {
 
@@ -29,10 +34,14 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
         void onTakeDose(MedicineEntity medicine);
         void onEditClick(MedicineEntity medicine);
         void onDeleteClick(MedicineEntity medicine);
+        void onSelectionModeChanged(boolean isSelectionMode);
+        void onSelectionCountChanged(int count);
     }
 
     private List<MedicineEntity> medicineList;
     private OnMedicineClickListener listener;
+    private final Set<Integer> selectedIds = new HashSet<>();
+    private boolean isSelectionMode = false;
 
     public MedicineAdapter(List<MedicineEntity> medicineList, OnMedicineClickListener listener) {
         this.medicineList = medicineList;
@@ -55,6 +64,18 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
         holder.tvTime.setText(medicine.getStartTime());
         holder.ivIcon.setImageResource(medicine.getIconResId());
         
+        // --- Selection Logic ---
+        boolean isSelected = selectedIds.contains(medicine.getId());
+        if (isSelected) {
+            holder.cardView.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.card_green));
+            holder.cardView.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_primary));
+            holder.cardView.setStrokeWidth(4);
+        } else {
+            holder.cardView.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.surface_card));
+            holder.cardView.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.divider_color));
+            holder.cardView.setStrokeWidth(1);
+        }
+
         // Handle "Taken" state
         String today = new SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(new Date());
         boolean isTakenToday = today.equals(medicine.getLastTakenDate());
@@ -63,10 +84,9 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
             holder.btnTakeDose.setEnabled(false);
             holder.btnTakeDose.setText("Taken");
             holder.tvStatusChip.setText("Completed");
-            holder.tvStatusChip.setBackgroundResource(R.drawable.bg_badge_purple); // Use a light purple/gray badge
+            holder.tvStatusChip.setBackgroundResource(R.drawable.bg_badge_purple);
             holder.tvStatusChip.setTextColor(holder.itemView.getContext().getColor(R.color.text_secondary));
             
-            // Faded/Grayed out effect
             holder.itemView.setAlpha(0.6f);
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         } else {
@@ -76,7 +96,6 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
             holder.tvStatusChip.setBackgroundResource(R.drawable.bg_chip_light_purple);
             holder.tvStatusChip.setTextColor(holder.itemView.getContext().getColor(R.color.purple_primary));
             
-            // Normal state
             holder.itemView.setAlpha(1.0f);
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
         }
@@ -128,8 +147,72 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
             }
         });
         
-        // Remove tint to show original icon colors
         holder.ivIcon.setImageTintList(null);
+
+        // Click & Long Click for selection mode
+        holder.itemView.setOnClickListener(v -> {
+            if (isSelectionMode) {
+                toggleSelection(medicine.getId());
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            HapticUtils.performHaptic(v);
+            if (!isSelectionMode) {
+                isSelectionMode = true;
+                toggleSelection(medicine.getId());
+                if (listener != null) listener.onSelectionModeChanged(true);
+            } else {
+                toggleSelection(medicine.getId());
+            }
+            return true;
+        });
+    }
+
+    private void toggleSelection(int id) {
+        if (selectedIds.contains(id)) {
+            selectedIds.remove(id);
+        } else {
+            selectedIds.add(id);
+        }
+
+        if (selectedIds.isEmpty()) {
+            isSelectionMode = false;
+            if (listener != null) listener.onSelectionModeChanged(false);
+        }
+
+        if (listener != null) listener.onSelectionCountChanged(selectedIds.size());
+        notifyDataSetChanged();
+    }
+
+    public void selectAll() {
+        selectedIds.clear();
+        for (MedicineEntity med : medicineList) {
+            selectedIds.add(med.getId());
+        }
+        isSelectionMode = true;
+        if (listener != null) {
+            listener.onSelectionCountChanged(selectedIds.size());
+            listener.onSelectionModeChanged(true);
+        }
+        notifyDataSetChanged();
+    }
+
+    public void clearSelection() {
+        selectedIds.clear();
+        isSelectionMode = false;
+        if (listener != null) listener.onSelectionCountChanged(0);
+        notifyDataSetChanged();
+    }
+
+    public List<MedicineEntity> getSelectedMedicines() {
+        List<MedicineEntity> selected = new ArrayList<>();
+        for (MedicineEntity med : medicineList) {
+            if (selectedIds.contains(med.getId())) {
+                selected.add(med);
+            }
+        }
+        return selected;
     }
 
     @Override
@@ -143,6 +226,7 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
     }
 
     static class MedicineViewHolder extends RecyclerView.ViewHolder {
+        MaterialCardView cardView;
         ImageView ivIcon;
         TextView tvTitle, tvSubtitle, tvType, tvTime, tvStatusChip;
         SwitchMaterial switchMedicine;
@@ -151,6 +235,7 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.Medici
 
         public MedicineViewHolder(@NonNull View itemView) {
             super(itemView);
+            cardView = (MaterialCardView) itemView;
             ivIcon = itemView.findViewById(R.id.ivMedicineIcon);
             tvTitle = itemView.findViewById(R.id.tvMedicineTitle);
             tvSubtitle = itemView.findViewById(R.id.tvMedicineSubtitle);

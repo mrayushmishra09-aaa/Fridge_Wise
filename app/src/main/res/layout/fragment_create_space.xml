@@ -41,6 +41,7 @@
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
+        android:id="@+id/scrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
@@ -53,34 +54,45 @@
             android:paddingHorizontal="20dp"
             android:paddingBottom="100dp">
 
-            <!-- Icon Selector Section -->
+            <!-- Premium Hero Icon Selector Section -->
             <FrameLayout
-                android:layout_width="140dp"
-                android:layout_height="140dp"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
                 android:layout_gravity="center"
-                android:layout_marginTop="16dp">
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp">
+
+                <!-- Glowing Ambient Backdrop -->
+                <View
+                    android:id="@+id/vHeroGlow"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/glow_banner_radial"
+                    android:alpha="0.25" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/spaceImageCard"
-                    android:layout_width="110dp"
-                    android:layout_height="110dp"
+                    android:layout_width="104dp"
+                    android:layout_height="104dp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="55dp"
-                    app:cardElevation="0dp"
+                    app:cardCornerRadius="28dp"
+                    app:cardElevation="2dp"
                     app:strokeColor="@color/green_primary"
-                    app:strokeWidth="2dp">
+                    app:strokeWidth="1.5dp">
 
                     <FrameLayout
+                        android:id="@+id/layoutHeroBg"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@color/bg_secondary">
+                        android:background="#F4F8F5">
 
                         <ImageView
                             android:id="@+id/ivSpaceIcon"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/round_camera_alt_24"
+                            android:src="@drawable/ic_nav_home"
                             app:tint="@color/green_primary" />
 
                         <ImageView
@@ -92,11 +104,25 @@
                     </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/bg_photo_ring"
-                    android:alpha="0.3" />
+                <!-- Floating Edit Badge -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="6dp"
+                    android:layout_marginBottom="6dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="4dp"
+                    app:cardBackgroundColor="@color/green_primary"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/outline_edit_24"
+                        app:tint="@color/white" />
+                </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
 
             <!-- Quick Templates Section -->
@@ -136,11 +162,41 @@
                             app:singleLine="true">
 
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipTemplateDocs"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="📄 Document Vault"
+                                app:chipBackgroundColor="@color/bg_secondary"
+                                app:chipIcon="@drawable/v02_img_icons_doccc"
+                                app:chipIconTint="@color/green_primary" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipTemplateProvisions"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🧊 Pantry &amp; Provisions"
+                                app:chipBackgroundColor="@color/bg_secondary"
+                                app:chipIcon="@drawable/ic_quick_fridge"
+                                app:chipIconTint="@color/green_primary" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipTemplateHealth"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="💊 Health &amp; RX"
+                                app:chipBackgroundColor="@color/bg_secondary"
+                                app:chipIcon="@drawable/ic_quick_medicine"
+                                app:chipIconTint="@color/green_primary" />
+
+                            <com.google.android.material.chip.Chip
                                 android:id="@+id/chipTemplateStudy"
                                 style="@style/Widget.MaterialComponents.Chip.Action"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🎓 Study &amp; Exams"
+                                android:text="🎓 Study &amp; Work"
                                 app:chipBackgroundColor="@color/bg_secondary"
                                 app:chipIcon="@drawable/ic_brain_memory"
                                 app:chipIconTint="@color/green_primary" />
@@ -150,39 +206,9 @@
                                 style="@style/Widget.MaterialComponents.Chip.Action"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📦 Dorm Assets"
+                                android:text="📦 Home &amp; Dorm Assets"
                                 app:chipBackgroundColor="@color/bg_secondary"
                                 app:chipIcon="@drawable/ic_box"
-                                app:chipIconTint="@color/green_primary" />
-
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chipTemplateHealth"
-                                style="@style/Widget.MaterialComponents.Chip.Action"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="💊 Health &amp; Habits"
-                                app:chipBackgroundColor="@color/bg_secondary"
-                                app:chipIcon="@drawable/ic_quick_medicine"
-                                app:chipIconTint="@color/green_primary" />
-
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chipTemplateTravel"
-                                style="@style/Widget.MaterialComponents.Chip.Action"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="✈️ Travel List"
-                                app:chipBackgroundColor="@color/bg_secondary"
-                                app:chipIcon="@drawable/ic_tag"
-                                app:chipIconTint="@color/green_primary" />
-
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chipTemplateProvisions"
-                                style="@style/Widget.MaterialComponents.Chip.Action"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="🧊 Provisions"
-                                app:chipBackgroundColor="@color/bg_secondary"
-                                app:chipIcon="@drawable/ic_quick_fridge"
                                 app:chipIconTint="@color/green_primary" />
                         </com.google.android.material.chip.ChipGroup>
                     </HorizontalScrollView>
@@ -208,33 +234,38 @@
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp">
+                        android:layout_marginBottom="8dp">
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="SPACE IDENTITY"
-                            android:textColor="@color/green_primary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.1" />
+                            android:text="Space name"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvNameCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
                             android:text="0/30"
                             android:textColor="@color/text_light"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilSpaceName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/space_name"
-                        app:startIconDrawable="@drawable/outline_pfp_24"
-                        app:startIconTint="@color/green_primary"
+                        android:hint="Enter a name"
+                        app:boxCornerRadiusTopStart="16dp"
+                        app:boxCornerRadiusTopEnd="16dp"
+                        app:boxCornerRadiusBottomStart="16dp"
+                        app:boxCornerRadiusBottomEnd="16dp"
+                        app:boxStrokeColor="@color/green_primary"
+                        app:boxStrokeWidth="1dp"
                         app:counterEnabled="false"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
@@ -243,7 +274,9 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textCapWords"
-                            android:maxLength="30" />
+                            android:maxLength="30"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Appearance Options -->
@@ -298,7 +331,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnAdvancedOptions"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -310,19 +343,44 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:paddingHorizontal="16dp">
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
+                    <ImageView
+                        android:id="@+id/ivAdvancedIcon"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:layout_marginEnd="12dp"
+                        android:src="@drawable/ic_settings"
+                        app:tint="@color/green_primary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_toEndOf="@id/ivAdvancedIcon"
                         android:layout_toStartOf="@id/ivAdvancedChevron"
-                        android:text="@string/advanced_options"
-                        android:textColor="@color/green_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:layout_centerVertical="true"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Advanced options"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Extra settings, when you need them"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <ImageView
                         android:id="@+id/ivAdvancedChevron"

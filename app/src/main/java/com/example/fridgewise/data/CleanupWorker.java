@@ -53,7 +53,7 @@ public class CleanupWorker extends Worker {
 
         // 3. Cleanup Expired Food (>42h) and move to Shopping List
         List<FoodItem> allFood = db.foodItemDao().getAllItems();
-        SimpleDateFormat dateFormat = new SimpleDateFormat("d/M/yyyy", Locale.getDefault());
+        SimpleDateFormat dateFormat = new SimpleDateFormat("d/M/yyyy", Locale.US);
         for (FoodItem food : allFood) {
             try {
                 Date expiry = dateFormat.parse(food.getExpiryDate());

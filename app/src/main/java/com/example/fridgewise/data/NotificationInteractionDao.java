@@ -19,4 +19,10 @@ public interface NotificationInteractionDao {
     
     @Query("SELECT COUNT(*) FROM notification_interactions WHERE timestamp > :since")
     int getNotificationCountSince(long since);
+
+    @Query("SELECT * FROM notification_interactions")
+    List<NotificationInteraction> getAllInteractions();
+
+    @Query("DELETE FROM notification_interactions")
+    void deleteAll();
 }

@@ -35,4 +35,7 @@ public interface DocumentDao {
     // 5. Bonus: Count documents (useful for that banner in your UI!)
     @Query("SELECT COUNT(*) FROM documents")
     int getCount();
+
+    @Query("DELETE FROM documents")
+    void deleteAll();
 }

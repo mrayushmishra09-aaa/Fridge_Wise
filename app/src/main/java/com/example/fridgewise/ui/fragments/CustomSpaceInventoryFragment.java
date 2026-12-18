@@ -46,6 +46,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.transition.TransitionManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -64,7 +65,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
     
     private TextView tvBannerMsg, tvProgressPercent, tvSelectionCount;
     private LinearProgressIndicator progressOverall;
-    private CheckBox cbSelectAll;
     private View layoutBanner, layoutEmptyState, layoutStandardHeader, layoutSelectionHeader;
 
     public static CustomSpaceInventoryFragment newInstance(CustomSpace space) {
@@ -76,7 +76,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
     }
 
     private ActivityResultLauncher<String> multiFilePickerLauncher;
-    private ActivityResultLauncher<Intent> barcodeLauncher;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -97,28 +96,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
                 }
             }
         );
-
-        barcodeLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null) {
-                    String barcode = result.getData().getStringExtra("BARCODE_RESULT");
-                    if (barcode != null && currentSpace != null) {
-                        CustomSpaceItem newItem = new CustomSpaceItem(
-                            currentSpace.getId(),
-                            "Scanned Card [" + barcode + "]",
-                            1.0,
-                            "pcs",
-                            "",
-                            null,
-                            "Barcode: " + barcode
-                        );
-                        viewModel.insertItem(newItem);
-                        Toast.makeText(getContext(), "Scanned & Created Custom Card!", Toast.LENGTH_SHORT).show();
-                    }
-                }
-            }
-        );
     }
 
     @Nullable
@@ -134,7 +111,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
         layoutStandardHeader = view.findViewById(R.id.layoutStandardHeader);
         layoutSelectionHeader = view.findViewById(R.id.layoutSelectionHeader);
         tvSelectionCount = view.findViewById(R.id.tvSelectionCount);
-        cbSelectAll = view.findViewById(R.id.cbSelectAll);
         TextView tvTitle = view.findViewById(R.id.tvSpaceTitle);
 
         if (currentSpace == null) {
@@ -165,7 +141,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
         }
 
         ImageView btnToggleBanner = view.findViewById(R.id.btnToggleBanner);
-        ImageView ivBannerIllustration = view.findViewById(R.id.ivBannerIllustration);
         btnToggleBanner.setOnClickListener(v -> {
             isBannerCollapsed = !isBannerCollapsed;
             if (getView() != null) {
@@ -175,9 +150,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
             if (currentSpace != null && currentSpace.isHasCheckbox()) {
                 progressOverall.setVisibility(visibility);
                 tvProgressPercent.setVisibility(visibility);
-            }
-            if (ivBannerIllustration != null) {
-                ivBannerIllustration.setVisibility(visibility);
             }
             btnToggleBanner.setRotation(isBannerCollapsed ? 90f : 270f);
         });
@@ -198,14 +170,6 @@ public class CustomSpaceInventoryFragment extends Fragment {
 
         recyclerView = view.findViewById(R.id.rvSpaceItems);
         PreferenceManager prefManager = new PreferenceManager(requireContext());
-        String savedMode = prefManager.getCustomSpaceViewMode();
-        isGrid = "GRID".equals(savedMode);
-
-        if (isGrid) {
-            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
-        } else {
-            recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        }
         
         adapter = new CustomSpaceItemAdapter(new CustomSpaceItemAdapter.OnItemClickListener() {
             @Override
@@ -253,23 +217,25 @@ public class CustomSpaceInventoryFragment extends Fragment {
                 sheet.show(getChildFragmentManager(), "note_detail");
             }
         });
-        adapter.setGridView(isGrid);
         recyclerView.setAdapter(adapter);
 
         ImageView btnViewToggle = view.findViewById(R.id.btnViewToggle);
+        String savedMode = prefManager.getCustomSpaceViewMode();
+        int initialSpan = "EXPLORER".equals(savedMode) ? 3 : ("GRID".equals(savedMode) ? 2 : 1);
+        updateViewMode(initialSpan, btnViewToggle);
+
         if (btnViewToggle != null) {
             btnViewToggle.setVisibility(View.VISIBLE);
-            btnViewToggle.setImageResource(isGrid ? R.drawable.ic_view_list : R.drawable.ic_view_grid);
             btnViewToggle.setOnClickListener(v -> {
-                isGrid = !isGrid;
-                prefManager.setCustomSpaceViewMode(isGrid ? "GRID" : "LIST");
-                if (isGrid) {
-                    recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
-                } else {
-                    recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-                }
-                adapter.setGridView(isGrid);
-                btnViewToggle.setImageResource(isGrid ? R.drawable.ic_view_list : R.drawable.ic_view_grid);
+                String mode = prefManager.getCustomSpaceViewMode();
+                int nextSpan;
+                if ("LIST".equals(mode) || mode.isEmpty()) nextSpan = 2;
+                else if ("GRID".equals(mode)) nextSpan = 3;
+                else nextSpan = 1;
+
+                String nextModeStr = (nextSpan == 3) ? "EXPLORER" : ((nextSpan == 2) ? "GRID" : "LIST");
+                prefManager.setCustomSpaceViewMode(nextModeStr);
+                updateViewMode(nextSpan, btnViewToggle);
             });
         }
 
@@ -277,7 +243,7 @@ public class CustomSpaceInventoryFragment extends Fragment {
 
         viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
             allItems = items;
-            adapter.setItems(items, currentSpace);
+            applySortAndFilter();
             updateBannerProgress();
             toggleEmptyState();
         });
@@ -286,30 +252,37 @@ public class CustomSpaceInventoryFragment extends Fragment {
             layoutStandardHeader.setVisibility(isSelectionMode ? View.GONE : View.VISIBLE);
             layoutSelectionHeader.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);
             adapter.setSelectionState(isSelectionMode, viewModel.getSelectedIds().getValue());
-            if (!isSelectionMode) {
-                cbSelectAll.setChecked(false);
-            }
         });
+
+        ImageView btnSelectAllIcon = view.findViewById(R.id.btnSelectAllIcon);
 
         viewModel.getSelectedIds().observe(getViewLifecycleOwner(), selectedIds -> {
             int count = selectedIds.size();
-            if (count > 0 && count == allItems.size()) {
+            boolean isAll = count > 0 && count == allItems.size();
+            if (isAll) {
                 tvSelectionCount.setText(R.string.all_selected);
-                cbSelectAll.setChecked(true);
+                if (btnSelectAllIcon != null) btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
             } else {
                 tvSelectionCount.setText(getString(R.string.items_selected, count));
-                cbSelectAll.setChecked(false);
+                if (btnSelectAllIcon != null) btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
             }
             adapter.setSelectionState(Boolean.TRUE.equals(viewModel.getIsSelectionMode().getValue()), selectedIds);
         });
 
-        cbSelectAll.setOnClickListener(v -> {
-            if (cbSelectAll.isChecked()) {
-                viewModel.selectAll(allItems);
-            } else {
-                viewModel.deselectAll();
-            }
-        });
+        if (btnSelectAllIcon != null) {
+            btnSelectAllIcon.setOnClickListener(v -> {
+                HapticUtils.performHaptic(v);
+                ViewAnimationUtils.animateCheck(v);
+                boolean selectAll = viewModel.getSelectedIds().getValue() == null || viewModel.getSelectedIds().getValue().size() < allItems.size();
+                if (selectAll) {
+                    viewModel.selectAll(allItems);
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all);
+                } else {
+                    viewModel.deselectAll();
+                    btnSelectAllIcon.setImageResource(R.drawable.ic_select_all_off);
+                }
+            });
+        }
 
         viewModel.getCurrentSpace().observe(getViewLifecycleOwner(), space -> {
             if (space != null) {
@@ -322,6 +295,7 @@ public class CustomSpaceInventoryFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).popBackStack());
         view.findViewById(R.id.btnCloseSelection).setOnClickListener(v -> viewModel.exitSelectionMode());
         view.findViewById(R.id.btnDeleteSelected).setOnClickListener(v -> showBulkDeleteConfirmation());
+        view.findViewById(R.id.btnDuplicateSelected).setOnClickListener(v -> duplicateSelectedItems());
         view.findViewById(R.id.btnShareSelected).setOnClickListener(v -> bulkShare());
         view.findViewById(R.id.btnMoreOptions).setOnClickListener(this::showMoreOptions);
 
@@ -351,20 +325,41 @@ public class CustomSpaceInventoryFragment extends Fragment {
             }
         });
 
+        View layoutCollapsibleSearch = view.findViewById(R.id.layoutCollapsibleSearch);
+        ImageView btnSearchToggle = view.findViewById(R.id.btnSearchToggle);
         SearchView searchView = view.findViewById(R.id.searchView);
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                filterItems(query);
-                return true;
-            }
 
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                filterItems(newText);
-                return true;
-            }
-        });
+        if (btnSearchToggle != null && layoutCollapsibleSearch != null) {
+            btnSearchToggle.setOnClickListener(v -> {
+                TransitionManager.beginDelayedTransition((ViewGroup) view);
+                if (layoutCollapsibleSearch.getVisibility() == View.VISIBLE) {
+                    layoutCollapsibleSearch.setVisibility(View.GONE);
+                    if (searchView != null) searchView.setQuery("", false);
+                } else {
+                    layoutCollapsibleSearch.setVisibility(View.VISIBLE);
+                    if (searchView != null) {
+                        searchView.setIconified(false);
+                        searchView.requestFocus();
+                    }
+                }
+            });
+        }
+
+        if (searchView != null) {
+            searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+                @Override
+                public boolean onQueryTextSubmit(String query) {
+                    filterItems(query);
+                    return true;
+                }
+
+                @Override
+                public boolean onQueryTextChange(String newText) {
+                    filterItems(newText);
+                    return true;
+                }
+            });
+        }
 
         setupSwipeToDelete();
 
@@ -465,6 +460,21 @@ public class CustomSpaceInventoryFragment extends Fragment {
         startActivity(shareIntent);
     }
 
+    private void duplicateSelectedItems() {
+        Set<Integer> selectedIds = viewModel.getSelectedIds().getValue();
+        if (selectedIds == null || selectedIds.isEmpty()) return;
+
+        int count = 0;
+        for (CustomSpaceItem item : allItems) {
+            if (selectedIds.contains(item.getId())) {
+                viewModel.duplicateItem(item);
+                count++;
+            }
+        }
+        viewModel.exitSelectionMode();
+        Toast.makeText(getContext(), count == 1 ? "Item duplicated" : count + " items duplicated", Toast.LENGTH_SHORT).show();
+    }
+
     private void provideHapticFeedback() {
         Vibrator v = (Vibrator) requireContext().getSystemService(Context.VIBRATOR_SERVICE);
         if (v != null && v.hasVibrator()) {
@@ -513,21 +523,25 @@ public class CustomSpaceInventoryFragment extends Fragment {
 
     private void showMoreOptions(View v) {
         PopupMenu popup = new PopupMenu(getContext(), v);
+        popup.getMenu().add("Sort & Filter...");
         popup.getMenu().add("Edit Space");
         popup.getMenu().add("Delete Space");
-        popup.getMenu().add("Scan Barcode & Create Custom Card");
 
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle() != null ? item.getTitle().toString() : "";
-            if ("Edit Space".equals(title)) {
+            if ("Sort & Filter...".equals(title)) {
+                SortFilterBottomSheet sheet = SortFilterBottomSheet.newInstance(activeSortMode, activeSortLetter, (mode, letter) -> {
+                    activeSortMode = mode;
+                    activeSortLetter = letter;
+                    applySortAndFilter();
+                });
+                sheet.show(getChildFragmentManager(), "sort_filter_sheet");
+            } else if ("Edit Space".equals(title)) {
                 Bundle args = new Bundle();
                 args.putSerializable("custom_space", currentSpace);
                 Navigation.findNavController(v).navigate(R.id.createSpaceFragment, args);
             } else if ("Delete Space".equals(title)) {
                 deleteSpace();
-            } else if ("Scan Barcode & Create Custom Card".equals(title)) {
-                Intent intent = new Intent(requireContext(), BarcodeScannerActivity.class);
-                barcodeLauncher.launch(intent);
             }
             return true;
         });
@@ -577,6 +591,22 @@ public class CustomSpaceInventoryFragment extends Fragment {
         }
     }
 
+    private void updateViewMode(int spanCount, ImageView btnViewToggle) {
+        if (spanCount == 3) {
+            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
+            if (adapter != null) adapter.setGridView(true);
+            if (btnViewToggle != null) btnViewToggle.setImageResource(R.drawable.v02_img_icons_doccc);
+        } else if (spanCount == 2) {
+            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 2));
+            if (adapter != null) adapter.setGridView(true);
+            if (btnViewToggle != null) btnViewToggle.setImageResource(R.drawable.ic_view_grid);
+        } else {
+            recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+            if (adapter != null) adapter.setGridView(false);
+            if (btnViewToggle != null) btnViewToggle.setImageResource(R.drawable.ic_view_list);
+        }
+    }
+
     private void deleteSpace() {
         new AlertDialog.Builder(requireContext())
                 .setTitle("Delete Space")
@@ -592,30 +622,53 @@ public class CustomSpaceInventoryFragment extends Fragment {
                 .show();
     }
 
+    private SortFilterBottomSheet.SortMode activeSortMode = SortFilterBottomSheet.SortMode.AZ;
+    private String activeSortLetter = "All";
+    private String activeSearchQuery = "";
+
     private void filterItems(String query) {
-        List<CustomSpaceItem> filtered = new ArrayList<>();
+        this.activeSearchQuery = query != null ? query : "";
+        applySortAndFilter();
+    }
+
+    private void applySortAndFilter() {
+        List<CustomSpaceItem> result = new ArrayList<>();
+        if (allItems == null) return;
+
         for (CustomSpaceItem item : allItems) {
-            if (item.getName().toLowerCase().contains(query.toLowerCase())) {
-                filtered.add(item);
+            String name = item.getName() != null ? item.getName() : "";
+            boolean matchesSearch = activeSearchQuery.isEmpty() || name.toLowerCase().contains(activeSearchQuery.toLowerCase());
+            
+            boolean matchesLetter = "All".equalsIgnoreCase(activeSortLetter) || 
+                    (!name.isEmpty() && String.valueOf(name.charAt(0)).equalsIgnoreCase(activeSortLetter));
+
+            if (matchesSearch && matchesLetter) {
+                result.add(item);
             }
         }
-        adapter.setItems(filtered, currentSpace);
+
+        if (activeSortMode == SortFilterBottomSheet.SortMode.ZA) {
+            result.sort((a, b) -> (b.getName() != null ? b.getName() : "").compareToIgnoreCase(a.getName() != null ? a.getName() : ""));
+        } else if (activeSortMode == SortFilterBottomSheet.SortMode.NEWEST) {
+            result.sort((a, b) -> Integer.compare(b.getId(), a.getId()));
+        } else if (activeSortMode == SortFilterBottomSheet.SortMode.PRIORITY) {
+            result.sort((a, b) -> {
+                long aTs = a.getReminderTimestamp() != null ? a.getReminderTimestamp() : Long.MAX_VALUE;
+                long bTs = b.getReminderTimestamp() != null ? b.getReminderTimestamp() : Long.MAX_VALUE;
+                return Long.compare(aTs, bTs);
+            });
+        } else {
+            result.sort((a, b) -> (a.getName() != null ? a.getName() : "").compareToIgnoreCase(b.getName() != null ? b.getName() : ""));
+        }
+
+        if (adapter != null) {
+            adapter.setItems(result, currentSpace);
+        }
     }
 
     private void deleteItem(CustomSpaceItem item, int position) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Delete Item")
-                .setMessage("Are you sure you want to delete this item?")
-                .setPositiveButton("Delete", (dialog, which) -> {
-                    viewModel.deleteItem(item);
-                })
-                .setNegativeButton("Cancel", (dialog, which) -> {
-                    if (position >= 0) adapter.notifyItemChanged(position);
-                })
-                .setOnCancelListener(dialog -> {
-                    if (position >= 0) adapter.notifyItemChanged(position);
-                })
-                .show();
+        viewModel.deleteItem(item);
+        Toast.makeText(requireContext(), item.getName() + " deleted", Toast.LENGTH_SHORT).show();
     }
 
     private void importMultipleSpaceFiles(List<Uri> uris) {

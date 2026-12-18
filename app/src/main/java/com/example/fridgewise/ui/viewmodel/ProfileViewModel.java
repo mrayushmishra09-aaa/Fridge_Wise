@@ -20,7 +20,6 @@ public class ProfileViewModel extends AndroidViewModel {
     private final MutableLiveData<String> userDOB = new MutableLiveData<>();
     private final MutableLiveData<String> userId = new MutableLiveData<>();
     private final MutableLiveData<String> authProvider = new MutableLiveData<>();
-    private final MutableLiveData<String> userPassword = new MutableLiveData<>();
     private final MutableLiveData<String> profileImageUri = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoggedIn = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isGuest = new MutableLiveData<>();
@@ -38,7 +37,6 @@ public class ProfileViewModel extends AndroidViewModel {
         userDOB.setValue(prefManager.getUserDOB());
         userId.setValue(prefManager.getUserId());
         authProvider.setValue(prefManager.getAuthProvider());
-        userPassword.setValue(prefManager.getUserPassword());
         profileImageUri.setValue(prefManager.getProfileImageUri());
         isLoggedIn.setValue(prefManager.isLoggedIn());
         isGuest.setValue(prefManager.isGuest());
@@ -72,10 +70,6 @@ public class ProfileViewModel extends AndroidViewModel {
         return authProvider;
     }
 
-    public LiveData<String> getUserPassword() {
-        return userPassword;
-    }
-
     public LiveData<String> getProfileImageUri() {
         return profileImageUri;
     }
@@ -87,13 +81,6 @@ public class ProfileViewModel extends AndroidViewModel {
         userName.setValue(name);
         userEmail.setValue(email);
         userDOB.setValue(dob);
-    }
-
-    public void updateCredentials(String email, String password) {
-        prefManager.setUserEmail(email);
-        prefManager.setUserPassword(password);
-        userEmail.setValue(email);
-        userPassword.setValue(password);
     }
 
     public void updateProfileImage(String uri) {

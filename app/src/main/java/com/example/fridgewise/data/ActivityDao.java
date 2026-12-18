@@ -14,6 +14,9 @@ public interface ActivityDao {
     @Query("SELECT * FROM activity_records ORDER BY timestamp DESC LIMIT :limit")
     List<ActivityRecord> getRecentActivities(int limit);
 
+    @Query("SELECT * FROM activity_records ORDER BY timestamp DESC")
+    List<ActivityRecord> getAllActivities();
+
     @Query("DELETE FROM activity_records")
     void clearAll();
 }

@@ -15,11 +15,11 @@ public class PreferenceManager {
     private static final String KEY_USER_NAME = "userName";
     private static final String KEY_USER_EMAIL = "userEmail";
     private static final String KEY_USER_DOB = "userDOB";
-    private static final String KEY_USER_PASSWORD = "userPassword";
     private static final String KEY_USER_ID = "userId";
     private static final String KEY_AUTH_PROVIDER = "authProvider"; // "GOOGLE" or "GUEST"
     private static final String KEY_PROFILE_IMAGE_URI = "profileImageUri";
     private static final String KEY_APP_THEME = "appTheme"; // 0: System, 1: Light, 2: Dark
+    private static final String KEY_APP_LANGUAGE = "appLanguage";
     private static final String KEY_NOTIF_EXPIRY = "notifExpiry";
     private static final String KEY_NOTIF_GROCERY = "notifGrocery";
     private static final String KEY_SMART_FOLLOWUP = "smartFollowUp";
@@ -39,30 +39,40 @@ public class PreferenceManager {
     private static final String KEY_EXPIRY_THRESHOLD = "expiryThreshold";
     private static final String KEY_HAPTIC_FEEDBACK = "hapticFeedback";
     private static final String KEY_CUSTOM_SPACE_VIEW_MODE = "customSpaceViewMode";
+    private static final String KEY_PINNED_ATTENTION_IDS = "pinnedAttentionIds";
 
     private SharedPreferences pref;
     private SharedPreferences.Editor editor;
 
     public PreferenceManager(Context context) {
+        Context appContext = context.getApplicationContext();
         try {
-            MasterKey masterKey = new MasterKey.Builder(context)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build();
-
-            pref = EncryptedSharedPreferences.create(
-                    context,
-                    PREF_NAME,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            );
-            editor = pref.edit();
+            pref = createEncryptedPrefs(appContext);
         } catch (Exception e) {
-            Log.e(TAG, "Error initializing EncryptedSharedPreferences", e);
-            // Fallback to standard prefs if encryption fails
-            pref = context.getSharedPreferences("FridgeWisePrefs_Fallback", Context.MODE_PRIVATE);
-            editor = pref.edit();
+            Log.e(TAG, "KeyStore error during EncryptedSharedPreferences init, attempting secure recreation...", e);
+            try {
+                appContext.deleteSharedPreferences(PREF_NAME);
+                pref = createEncryptedPrefs(appContext);
+            } catch (Exception ex) {
+                Log.e(TAG, "Fatal: Unable to initialize EncryptedSharedPreferences securely", ex);
+                throw new SecurityException("Failed to initialize encrypted preferences securely. Aborting plaintext fallback.", ex);
+            }
         }
+        editor = pref.edit();
+    }
+
+    private SharedPreferences createEncryptedPrefs(Context appContext) throws Exception {
+        MasterKey masterKey = new MasterKey.Builder(appContext)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+
+        return EncryptedSharedPreferences.create(
+                appContext,
+                PREF_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        );
     }
 
     public void setFirstTimeLaunch(boolean isFirstTime) {
@@ -131,17 +141,6 @@ public class PreferenceManager {
         return pref.getString(KEY_USER_DOB, "Not Set");
     }
 
-    public void setUserPassword(String password) {
-        if (editor != null) {
-            editor.putString(KEY_USER_PASSWORD, password);
-            editor.apply();
-        }
-    }
-
-    public String getUserPassword() {
-        return pref.getString(KEY_USER_PASSWORD, "********");
-    }
-
     public void setUserId(String userId) {
         if (editor != null) {
             editor.putString(KEY_USER_ID, userId);
@@ -206,6 +205,28 @@ public class PreferenceManager {
 
     public int getAppTheme() {
         return pref.getInt(KEY_APP_THEME, 0); // Default to System
+    }
+
+    public void setLanguage(String languageCode) {
+        if (editor != null) {
+            editor.putString(KEY_APP_LANGUAGE, languageCode);
+            editor.apply();
+        }
+    }
+
+    public String getLanguage() {
+        return pref.getString(KEY_APP_LANGUAGE, "en");
+    }
+
+    public void setPersonalSpaceColor(int color) {
+        if (editor != null) {
+            editor.putInt("personalSpaceColor", color);
+            editor.apply();
+        }
+    }
+
+    public int getPersonalSpaceColor() {
+        return pref.getInt("personalSpaceColor", 0);
     }
 
     public void setNotifExpiryEnabled(boolean enabled) {
@@ -411,5 +432,26 @@ public class PreferenceManager {
             editor.clear();
             editor.apply();
         }
+    }
+
+    public java.util.Set<String> getPinnedAttentionIds() {
+        return pref.getStringSet(KEY_PINNED_ATTENTION_IDS, new java.util.HashSet<>());
+    }
+
+    public void setPinnedAttentionIds(java.util.Set<String> ids) {
+        if (editor != null) {
+            editor.putStringSet(KEY_PINNED_ATTENTION_IDS, ids);
+            editor.apply();
+        }
+    }
+
+    public void toggleAttentionPin(String id) {
+        java.util.Set<String> ids = new java.util.HashSet<>(getPinnedAttentionIds());
+        if (ids.contains(id)) {
+            ids.remove(id);
+        } else {
+            ids.add(id);
+        }
+        setPinnedAttentionIds(ids);
     }
 }
