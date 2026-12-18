@@ -16,21 +16,57 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:paddingHorizontal="@dimen/spacing_8">
+            android:paddingHorizontal="@dimen/spacing_16">
 
-            <TextView
-                android:id="@+id/titleMemory"
+            <!-- Compact Workspace Selector Dropdown in Header -->
+            <LinearLayout
+                android:id="@+id/layoutWorkspaceSelector"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
-                android:layout_marginStart="@dimen/spacing_12"
-                android:text="@string/memory"
-                style="@style/TextAppearance.App.TitleLarge" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="?attr/selectableItemBackground"
+                android:padding="8dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/titleMemory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Personal"
+                    style="@style/TextAppearance.App.TitleLarge" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="4dp"
+                    android:src="@drawable/outline_arrow_back_24"
+                    android:rotation="270"
+                    app:tint="@color/text_primary"
+                    android:contentDescription="Select Workspace" />
+            </LinearLayout>
+
+            <!-- Grid toggle button to view chambers grid -->
+            <ImageView
+                android:id="@+id/btnChambersGrid"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="12dp"
+                android:src="@drawable/ic_view_grid"
+                app:tint="@color/text_primary"
+                android:contentDescription="View Chambers Grid" />
+
         </RelativeLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
+    <!-- Core Collections View (Default) -->
     <androidx.core.widget.NestedScrollView
-        android:id="@+id/scrollViewMemory"
+        android:id="@+id/layoutCoreView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
@@ -42,98 +78,283 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="@dimen/screen_padding">
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingTop="@dimen/spacing_8">
 
-            <!-- Banner Section -->
-            <com.google.android.material.card.MaterialCardView
+            <!-- Container for Default Core Cards (Only shown for Personal chamber) -->
+            <LinearLayout
+                android:id="@+id/layoutDefaultCoreCards"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_8"
-                app:cardCornerRadius="@dimen/radius_large"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:orientation="vertical"
+                android:visibility="visible">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Your core collections"
+                    style="@style/TextAppearance.App.BodyMedium"
+                    android:layout_marginBottom="@dimen/spacing_16" />
+
+                <!-- Medicine Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMedicine"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_premium_banner"
-                    android:padding="@dimen/spacing_20">
-
-                    <TextView
-                        android:id="@+id/bannerTitle"
-                        android:layout_width="0dp"
+                    android:layout_marginBottom="@dimen/spacing_12"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_color"
+                    app:strokeWidth="1dp"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <RelativeLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/spacing_12"
-                        android:text="Never forget what is important."
-                        style="@style/TextAppearance.App.TitleMedium"
-                        app:layout_constraintEnd_toStartOf="@+id/bannerImg"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <TextView
-                        android:id="@+id/textView5"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_8"
-                        android:text="Create collections and set reminders for your daily life."
-                        style="@style/TextAppearance.App.BodyMedium"
-                        app:layout_constraintEnd_toEndOf="@id/bannerTitle"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/bannerTitle" />
-
-                    <ImageView
-                        android:id="@+id/bannerImg"
-                        android:layout_width="100dp"
-                        android:layout_height="80dp"
-                        android:background="@drawable/glow_banner_radial"
-                        android:contentDescription="@string/memory"
-                        android:padding="@dimen/spacing_8"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/bellbrain_img_memorysection"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/infoCard"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_16"
-                        app:cardBackgroundColor="@color/card_green"
-                        app:cardCornerRadius="@dimen/radius_medium"
-                        app:cardElevation="0dp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/textView5"
-                        app:strokeColor="@color/green_primary"
-                        app:strokeWidth="1dp">
-
+                        android:padding="@dimen/spacing_16">
+                        <ImageView
+                            android:id="@+id/iconMedicine"
+                            android:layout_width="@dimen/icon_size_large"
+                            android:layout_height="@dimen/icon_size_large"
+                            android:src="@drawable/v02_img_icons_medicne" />
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_12">
-                            <ImageView
-                                android:layout_width="@dimen/icon_size_standard"
-                                android:layout_height="@dimen/icon_size_standard"
-                                android:src="@drawable/ic_lightbulb"
-                                app:tint="@color/green_primary" />
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/spacing_16"
+                            android:layout_toEndOf="@id/iconMedicine"
+                            android:orientation="vertical">
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/spacing_12"
-                                android:layout_weight="1"
-                                android:text="@string/custom_spaces_info"
-                                style="@style/TextAppearance.App.BodyMedium"
-                                android:textColor="@color/text_primary"
-                                android:textSize="12sp" />
+                                android:text="Medicine"
+                                style="@style/TextAppearance.App.TitleMedium" />
+                            <TextView
+                                android:id="@+id/tvMedicineCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 reminders"
+                                style="@style/TextAppearance.App.BodyMedium" />
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                </androidx.constraintlayout.widget.ConstraintLayout>
-            </com.google.android.material.card.MaterialCardView>
+                    </RelativeLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-            <!-- My Spaces Header with + Button -->
+                <!-- Todo Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardTodo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_12"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_color"
+                    app:strokeWidth="1dp"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/spacing_16">
+                        <ImageView
+                            android:id="@+id/iconTodo"
+                            android:layout_width="@dimen/icon_size_large"
+                            android:layout_height="@dimen/icon_size_large"
+                            android:src="@drawable/v02_img_icons_to_do" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/spacing_16"
+                            android:layout_toEndOf="@id/iconTodo"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="To-do Tasks"
+                                style="@style/TextAppearance.App.TitleMedium" />
+                            <TextView
+                                android:id="@+id/tvTodoCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 tasks"
+                                style="@style/TextAppearance.App.BodyMedium" />
+                        </LinearLayout>
+                    </RelativeLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Inventory Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardInventory"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_12"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_color"
+                    app:strokeWidth="1dp"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/spacing_16">
+                        <ImageView
+                            android:id="@+id/iconInventory"
+                            android:layout_width="@dimen/icon_size_large"
+                            android:layout_height="@dimen/icon_size_large"
+                            android:src="@drawable/v02_img_icons_household" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/spacing_16"
+                            android:layout_toEndOf="@id/iconInventory"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Food Inventory"
+                                style="@style/TextAppearance.App.TitleMedium" />
+                            <TextView
+                                android:id="@+id/tvInventoryCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 food items"
+                                style="@style/TextAppearance.App.BodyMedium" />
+                        </LinearLayout>
+                    </RelativeLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Shopping Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardShopping"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_12"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_color"
+                    app:strokeWidth="1dp"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/spacing_16">
+                        <ImageView
+                            android:id="@+id/iconShopping"
+                            android:layout_width="@dimen/icon_size_large"
+                            android:layout_height="@dimen/icon_size_large"
+                            android:src="@drawable/v02_img_icons_shopping" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/spacing_16"
+                            android:layout_toEndOf="@id/iconShopping"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Shopping List"
+                                style="@style/TextAppearance.App.TitleMedium" />
+                            <TextView
+                                android:id="@+id/tvShoppingCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 items"
+                                style="@style/TextAppearance.App.BodyMedium" />
+                        </LinearLayout>
+                    </RelativeLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Documents Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardDocs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_16"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider_color"
+                    app:strokeWidth="1dp"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/spacing_16">
+                        <ImageView
+                            android:id="@+id/iconDocs"
+                            android:layout_width="@dimen/icon_size_large"
+                            android:layout_height="@dimen/icon_size_large"
+                            android:src="@drawable/v02_img_icons_doccc" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/spacing_16"
+                            android:layout_toEndOf="@id/iconDocs"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Document Vault"
+                                style="@style/TextAppearance.App.TitleMedium" />
+                            <TextView
+                                android:id="@+id/tvDocsCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 documents"
+                                style="@style/TextAppearance.App.BodyMedium" />
+                        </LinearLayout>
+                    </RelativeLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
+
+            <!-- Custom Personal Sections / Chamber Sections Title -->
+            <TextView
+                android:id="@+id/tvCustomSectionsTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Custom Sections"
+                style="@style/TextAppearance.App.TitleMedium"
+                android:layout_marginBottom="@dimen/spacing_8" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCustomSections"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                android:layout_marginBottom="@dimen/spacing_32" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Chambers Grid View -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/layoutChambersView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/bottom_padding_for_nav"
+        android:fillViewport="true"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_padding">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -146,28 +367,51 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="My Spaces"
+                    android:text="All Chambers &amp; Workspaces"
                     style="@style/TextAppearance.App.TitleMedium" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/addCollectionBtn"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    app:cardBackgroundColor="@color/card_green"
-                    app:cardCornerRadius="18dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_add"
-                        app:tint="@color/green_primary" />
-                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- Dynamic 2x2 Grid RecyclerView for Spaces -->
+            <!-- Multi-Select Action Header for Chambers Grid -->
+            <RelativeLayout
+                android:id="@+id/layoutChambersSelectionHeader"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="12dp"
+                android:paddingHorizontal="16dp"
+                android:background="@drawable/bg_premium_banner"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/btnCloseChamberSelection"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/text_primary"
+                    android:contentDescription="Close Selection" />
+
+                <TextView
+                    android:id="@+id/tvSelectionCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="16dp"
+                    android:layout_toEndOf="@id/btnCloseChamberSelection"
+                    android:text="0 selected"
+                    style="@style/TextAppearance.App.TitleMedium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteSelectedChambers"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="Delete"
+                    android:textColor="@android:color/holo_red_dark" />
+            </RelativeLayout>
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvSpacesGrid"
                 android:layout_width="match_parent"
@@ -178,5 +422,15 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/addCollectionFab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:contentDescription="Add Collection"
+        android:src="@drawable/ic_add"
+        app:tint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

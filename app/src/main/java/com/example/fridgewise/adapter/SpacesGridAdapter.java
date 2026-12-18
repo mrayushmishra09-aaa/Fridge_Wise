@@ -15,7 +15,9 @@ import com.example.fridgewise.R;
 import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -26,6 +28,7 @@ public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         void onSpaceClick(SpaceItem item);
         void onSpaceLongClick(SpaceItem item, View view);
         void onCreateSpaceClick();
+        void onSelectionChanged(int selectedCount);
     }
 
     public static class SpaceItem {
@@ -44,6 +47,8 @@ public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     private final List<SpaceItem> items = new ArrayList<>();
     private final OnSpaceClickListener listener;
+    private boolean isSelectionMode = false;
+    private final Set<String> selectedNames = new HashSet<>();
 
     public SpacesGridAdapter(OnSpaceClickListener listener) {
         this.listener = listener;
@@ -53,6 +58,40 @@ public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         items.clear();
         items.addAll(newItems);
         notifyDataSetChanged();
+    }
+
+    public void setSelectionMode(boolean selectionMode) {
+        if (this.isSelectionMode == selectionMode) {
+            return;
+        }
+        this.isSelectionMode = selectionMode;
+        if (!selectionMode) {
+            selectedNames.clear();
+        }
+        notifyDataSetChanged();
+        if (listener != null) {
+            listener.onSelectionChanged(selectedNames.size());
+        }
+    }
+
+    public boolean isSelectionMode() {
+        return isSelectionMode;
+    }
+
+    public Set<String> getSelectedNames() {
+        return selectedNames;
+    }
+
+    public void toggleSelection(String name) {
+        if (selectedNames.contains(name)) {
+            selectedNames.remove(name);
+        } else {
+            selectedNames.add(name);
+        }
+        notifyDataSetChanged();
+        if (listener != null) {
+            listener.onSelectionChanged(selectedNames.size());
+        }
     }
 
     @Override
@@ -82,8 +121,15 @@ public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             int baseSurface = ContextCompat.getColor(svh.itemView.getContext(), R.color.surface_card);
             float density = svh.itemView.getContext().getResources().getDisplayMetrics().density;
-            if (item.colorCode != 0) {
-                // Safely composite soft 15% accent color over base surface color for perfect Dark & Light mode contrast
+
+            boolean isSelected = selectedNames.contains(item.name);
+            if (isSelected) {
+                int greenColor = ContextCompat.getColor(svh.itemView.getContext(), R.color.green_primary);
+                int selectedBg = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(greenColor, 51), baseSurface);
+                svh.cardRoot.setCardBackgroundColor(selectedBg);
+                svh.cardRoot.setStrokeColor(ColorStateList.valueOf(greenColor));
+                svh.cardRoot.setStrokeWidth((int) (3 * density));
+            } else if (item.colorCode != 0) {
                 int softBg = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(item.colorCode, 38), baseSurface);
                 svh.cardRoot.setCardBackgroundColor(softBg);
                 svh.cardRoot.setStrokeColor(ColorStateList.valueOf(item.colorCode));
@@ -118,10 +164,24 @@ public class SpacesGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 }
             }
 
-            svh.itemView.setOnClickListener(v -> listener.onSpaceClick(item));
+            svh.itemView.setOnClickListener(v -> {
+                if (isSelectionMode) {
+                    if (!"Personal".equalsIgnoreCase(item.name) && !item.isCreateTile) {
+                        toggleSelection(item.name);
+                    }
+                } else {
+                    listener.onSpaceClick(item);
+                }
+            });
+
             svh.itemView.setOnLongClickListener(v -> {
-                listener.onSpaceLongClick(item, v);
-                return true;
+                if (!isSelectionMode && !"Personal".equalsIgnoreCase(item.name) && !item.isCreateTile) {
+                    if (listener != null) {
+                        listener.onSpaceLongClick(item, v);
+                    }
+                    return true;
+                }
+                return false;
             });
         } else if (holder instanceof CreateViewHolder) {
             CreateViewHolder cvh = (CreateViewHolder) holder;
